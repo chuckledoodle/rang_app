@@ -59,6 +59,8 @@ const config: ExpoConfig = {
   ],
   extra: {
     universalLinkDomain: UNIVERSAL_LINK_DOMAIN,
+    // Filled in by `eas init`. Push tokens need it.
+    eas: { projectId: "" },
   },
 };
 
