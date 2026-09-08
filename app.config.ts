@@ -1,0 +1,55 @@
+import type { ExpoConfig } from "expo/config";
+
+// The one place for the app's identity. Everything else reads from here
+// (app code via expo-constants).
+export const APP_NAME = "Rang";
+const SLUG = "rang";
+// Placeholder until the bundle ID is registered in the Apple developer portal.
+const BUNDLE_ID = "com.charliegerard.rang";
+// Placeholder until the domain is chosen. Empty means no universal links yet.
+const UNIVERSAL_LINK_DOMAIN = "";
+
+// Palette, mirrored in src/theme.ts.
+const OAT = "#F3EBDD";
+const OAT_DARK = "#1E1A16";
+
+const config: ExpoConfig = {
+  name: APP_NAME,
+  slug: SLUG,
+  version: "1.0.0",
+  scheme: SLUG,
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  backgroundColor: OAT,
+  ios: {
+    bundleIdentifier: BUNDLE_ID,
+    supportsTablet: false,
+    associatedDomains: UNIVERSAL_LINK_DOMAIN ? [`applinks:${UNIVERSAL_LINK_DOMAIN}`] : undefined,
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  plugins: [
+    "expo-router",
+    [
+      "expo-splash-screen",
+      {
+        // Plain oat, nothing on it.
+        backgroundColor: OAT,
+        dark: { backgroundColor: OAT_DARK },
+      },
+    ],
+    [
+      "expo-build-properties",
+      {
+        ios: { deploymentTarget: "17.0" },
+      },
+    ],
+  ],
+  extra: {
+    universalLinkDomain: UNIVERSAL_LINK_DOMAIN,
+  },
+};
+
+export default config;
