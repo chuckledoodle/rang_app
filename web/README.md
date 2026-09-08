@@ -7,4 +7,4 @@ Static pages served by Vercel with the project's root directory set to `web/`.
 - `/privacy`, `/support`
 - `/.well-known/apple-app-site-association` — universal links; served as JSON with no redirect
 
-Placeholders to replace before launch: `TEAMID` in the AASA file, `APPSTOREID` in the App Store links, `SUPPORT_EMAIL` in privacy and support.
+Placeholders to replace before launch: `APPSTOREID` in the App Store links, `SUPPORT_EMAIL` in privacy and support.
