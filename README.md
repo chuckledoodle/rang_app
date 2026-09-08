@@ -26,9 +26,10 @@ supabase db reset       # reapply migrations from scratch
 Needs Xcode with an iOS simulator runtime installed (Xcode > Settings > Components).
 
 ```sh
+cp .env.example .env   # once; points the app at the local Supabase stack
 npm install
-npm run typecheck
-npx expo run:ios     # builds the dev client and opens the simulator
+npm test               # type check plus unit tests
+npx expo run:ios       # builds the dev client and opens the simulator
 ```
 
 The app uses a native module later on, so Expo Go will not work; always use the dev client.

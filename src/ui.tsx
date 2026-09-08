@@ -1,5 +1,7 @@
 import type { PropsWithChildren } from "react";
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -29,6 +31,27 @@ export function Screen({
   );
 }
 
+/** A form screen: content at the top, footer pinned above the keyboard. */
+export function FormScreen({
+  children,
+  footer,
+  onBack,
+}: PropsWithChildren<{ footer?: React.ReactNode; onBack?: () => void }>) {
+  return (
+    <Screen>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        {onBack ? <BackLink onPress={onBack} /> : <View style={styles.backSpacer} />}
+        <View style={styles.formBody}>{children}</View>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+/** The loved one's name and the "Last call" line. Nothing else uses this. */
 export function Serif({
   children,
   style,
@@ -39,6 +62,14 @@ export function Serif({
       {children}
     </Text>
   );
+}
+
+export function Heading({
+  children,
+  style,
+}: PropsWithChildren<{ style?: StyleProp<TextStyle> }>) {
+  const theme = useTheme();
+  return <Text style={[styles.heading, { color: theme.text }, style]}>{children}</Text>;
 }
 
 export function Body({
@@ -54,12 +85,22 @@ export function Body({
   );
 }
 
+export function ErrorText({ children }: PropsWithChildren) {
+  const theme = useTheme();
+  if (!children) return null;
+  return <Text style={[styles.body, { color: theme.accent }]}>{children}</Text>;
+}
+
 export function Button({
   title,
   kind = "primary",
   style,
   ...rest
-}: PressableProps & { title: string; kind?: "primary" | "secondary" | "quiet"; style?: StyleProp<ViewStyle> }) {
+}: PressableProps & {
+  title: string;
+  kind?: "primary" | "secondary" | "quiet";
+  style?: StyleProp<ViewStyle>;
+}) {
   const theme = useTheme();
   const background =
     kind === "primary" ? theme.accent : kind === "secondary" ? theme.surface : "transparent";
@@ -69,7 +110,7 @@ export function Button({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: background, opacity: pressed || rest.disabled ? 0.6 : 1 },
+        { backgroundColor: background, opacity: pressed || rest.disabled ? 0.5 : 1 },
         style,
       ]}
       {...rest}
@@ -79,17 +120,26 @@ export function Button({
   );
 }
 
+export function BackLink({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12} style={styles.back}>
+      <Text style={[styles.body, { color: theme.muted }]}>Back</Text>
+    </Pressable>
+  );
+}
+
 export function Field(props: TextInputProps) {
   const theme = useTheme();
   return (
     <TextInput
       placeholderTextColor={theme.muted}
+      {...props}
       style={[
         styles.field,
         { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
         props.style,
       ]}
-      {...props}
     />
   );
 }
@@ -103,13 +153,35 @@ export function Stack({
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   screen: {
     flex: 1,
     paddingHorizontal: spacing.lg,
   },
+  formBody: {
+    flex: 1,
+    paddingTop: spacing.xl,
+    gap: spacing.md,
+  },
+  footer: {
+    paddingBottom: spacing.lg,
+    gap: spacing.sm,
+  },
+  back: {
+    alignSelf: "flex-start",
+    paddingVertical: spacing.sm,
+  },
+  backSpacer: {
+    height: spacing.lg + spacing.sm,
+  },
   serif: {
     fontSize: 34,
     lineHeight: 40,
+  },
+  heading: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "600",
   },
   body: {
     fontSize: 17,
