@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join on Rang</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main>
+    <img class="mark" src="/icon.svg" alt="">
+    <h1>You're invited</h1>
+    <p>Someone in your family wants to call a loved one more often, together. Here's your invite code.</p>
+    <div class="code" id="code">······</div>
+    <p>Get Rang, tap <strong>Join a group</strong>, and enter this code along with their phone number.</p>
+    <a class="button" href="https://apps.apple.com/app/idAPPSTOREID">Get it on the App Store</a>
+    <p class="muted">Already have Rang? Open it and enter the code.</p>
+  </main>
+  <footer>
+    <a href="/privacy">Privacy</a>
+    <a href="/support">Support</a>
+  </footer>
+  <script>
+    // The code is the last path segment: /join/123456
+    var match = location.pathname.match(/\/join\/(\d{6})\/?$/);
+    if (match) document.getElementById("code").textContent = match[1];
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rang privacy</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main>
+    <h1>Privacy</h1>
+    <p class="muted">Last updated 8 September 2026</p>
+
+    <p>Rang is built to need as little as possible. This page says what it keeps, why, and who can see it.</p>
+
+    <h2>No account to create</h2>
+    <p>When you first open Rang, it creates an anonymous account on your device. There is no email, password, or phone number for you. If you choose to sign in with Apple, that identity is attached to the same account so you can get back in on a new phone. Apple may share your name with us; we use it only to fill in your display name if you haven't set one.</p>
+
+    <h2>What Rang stores</h2>
+    <ul>
+      <li><strong>Your name</strong>, as you typed it. Shown only to members of your groups.</li>
+      <li><strong>The loved one's name and phone number</strong>, entered by whoever starts the group. The number is stored so the app can dial it and so people can join; it is shown only to members of that group. The loved one is never contacted by Rang and has no account.</li>
+      <li><strong>Your photo</strong>, one per group, if you add one. Shown only to members of that group.</li>
+      <li><strong>Call confirmations.</strong> When you tell Rang you had a call, it records that you did and when. Other members see only the group's most recent call time, never who called or how often. That record exists so your own reminder knows when you last called.</li>
+      <li><strong>Your reminder settings, timezone, and a push notification token</strong>, so reminders arrive at the time you chose.</li>
+      <li><strong>Join attempts</strong> (which account tried which code, and when), kept for a week to stop guessing.</li>
+    </ul>
+
+    <h2>What Rang does not do</h2>
+    <ul>
+      <li>It does not read your call history, contacts, or the phone number you call. iOS does not allow it, and Rang doesn't ask.</li>
+      <li>It does not show anyone who calls a lot or a little. There are no scores, streaks, or statistics.</li>
+      <li>It does not run analytics, advertising, or tracking of any kind.</li>
+      <li>It does not sell or share your data with anyone.</li>
+    </ul>
+
+    <h2>Where it lives</h2>
+    <p>Data is stored with Supabase, our hosting provider, and push notifications are delivered through Expo's notification service and Apple. Each sees only what it needs to do its job.</p>
+
+    <h2>Deleting your data</h2>
+    <p>Settings has a <strong>Delete account</strong> button. It removes your account, your photos, and your memberships immediately. If you were the last member of a group, the group and its details are deleted too. You can also leave any single group from settings.</p>
+
+    <h2>Children</h2>
+    <p>Rang is for adults organising calls to a family member. It is not directed at children under 13.</p>
+
+    <h2>Questions</h2>
+    <p>Write to <a href="mailto:SUPPORT_EMAIL">SUPPORT_EMAIL</a>.</p>
+  </main>
+  <footer>
+    <a href="/">Rang</a>
+    <a href="/support">Support</a>
+  </footer>
+</body>
+</html>

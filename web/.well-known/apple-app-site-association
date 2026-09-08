@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.charliegerard.rang"],
+        "appID": "TEAMID.com.charliegerard.rang",
+        "components": [{ "/": "/join/*" }],
+        "paths": ["/join/*"]
+      }
+    ]
+  }
+}
