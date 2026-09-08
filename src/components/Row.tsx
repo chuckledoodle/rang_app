@@ -21,12 +21,15 @@ export function Row({
   subtitle,
   onPress,
   accent,
+  action,
 }: {
   label: string;
   value?: string;
   subtitle?: string;
   onPress?: () => void;
   accent?: boolean;
+  /** An action (confirmation, sheet) rather than a screen: no chevron. */
+  action?: boolean;
 }) {
   const theme = useTheme();
   const content = (
@@ -40,7 +43,7 @@ export function Row({
           {value}
         </Text>
       ) : null}
-      {onPress ? <Text style={[styles.chevron, { color: theme.muted }]}>›</Text> : null}
+      {onPress && !action ? <Text style={[styles.chevron, { color: theme.muted }]}>›</Text> : null}
     </View>
   );
   if (!onPress) return content;

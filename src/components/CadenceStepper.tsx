@@ -25,6 +25,7 @@ export function CadenceStepper({
   return (
     <View style={styles.sentence}>
       <Text style={[styles.word, { color: theme.text }]}>Remind me every</Text>
+      <View style={styles.controlRow}>
       <View style={styles.control}>
         <Pressable
           accessibilityRole="button"
@@ -43,8 +44,7 @@ export function CadenceStepper({
             onChange(digits ? clamp(Number(digits)) : null);
           }}
           keyboardType="number-pad"
-          placeholder="–"
-          placeholderTextColor={theme.muted}
+          placeholder=""
           maxLength={3}
           style={[styles.number, { color: theme.text, borderColor: theme.border }]}
         />
@@ -59,16 +59,19 @@ export function CadenceStepper({
         </Pressable>
       </View>
       <Text style={[styles.word, { color: theme.text }]}>{value === 1 ? "day" : "days"}</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   sentence: {
+    gap: spacing.md,
+  },
+  controlRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   word: {
     fontSize: 24,

@@ -74,6 +74,7 @@ export default function Photo() {
     >
       <Heading>Your photo</Heading>
       <Body muted>Shown to everyone in {currentGroup?.name ?? "the group"}'s group, as the background.</Body>
+      <ErrorText>{error}</ErrorText>
       <View style={[styles.frame, { backgroundColor: theme.surface }]}>
         {url ? (
           <Image
@@ -84,14 +85,14 @@ export default function Photo() {
           />
         ) : null}
       </View>
-      <ErrorText>{error}</ErrorText>
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
   frame: {
-    aspectRatio: 3 / 4,
+    flex: 1,
+    maxHeight: 420,
     borderRadius: radius.control,
     overflow: "hidden",
     marginTop: spacing.sm,

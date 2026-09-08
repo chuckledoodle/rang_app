@@ -1,7 +1,7 @@
 -- pgTAP tests for the privacy rules in the schema. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(38);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: three anonymous users, one group with A (creator) and B.
@@ -90,6 +90,22 @@ select results_eq(
   'select display_name, photo_version from public.group_members(''11111111-1111-1111-1111-111111111111'')',
   $$values ('Alice', 0), ('bob', 1)$$,
   'member list has names and photo versions, ordered by name');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Photos: members can write their own object only, and read the group's
+-- ---------------------------------------------------------------------------
+
+select test_as('bbbbbbbb-0000-0000-0000-000000000002');
+select lives_ok(
+  $$insert into storage.objects (bucket_id, name, owner) values ('photos', '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000002.jpg', 'bbbbbbbb-0000-0000-0000-000000000002')$$,
+  'member can upload their own photo');
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name, owner) values ('photos', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001.jpg', 'bbbbbbbb-0000-0000-0000-000000000002')$$,
+  '42501', null, 'member cannot write someone else''s photo');
+reset role;
+select test_as('cccccccc-0000-0000-0000-000000000003');
+select is((select count(*) from storage.objects where bucket_id = 'photos'), 0::bigint, 'non-member cannot see the group''s photos');
 reset role;
 
 -- ---------------------------------------------------------------------------

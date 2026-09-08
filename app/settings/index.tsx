@@ -82,6 +82,7 @@ export default function Settings() {
               <Row
                 label="Group"
                 value={group.name}
+                action
                 onPress={groups.length > 1 ? chooseGroup : undefined}
               />
             </Section>
@@ -97,7 +98,7 @@ export default function Settings() {
                   <Row label="Invite code" onPress={() => router.push("/settings/invite")} />
                 </>
               ) : null}
-              <Row label="Leave group" accent onPress={leaveGroup} />
+              <Row label="Leave group" accent action onPress={leaveGroup} />
             </Section>
           </>
         ) : null}
@@ -126,7 +127,7 @@ export default function Settings() {
         </Section>
 
         <Section>
-          <Row label="Delete account" accent onPress={deleteAccount} />
+          <Row label="Delete account" accent action onPress={deleteAccount} />
         </Section>
       </ScrollView>
     </Screen>

@@ -46,7 +46,12 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 async function ensureSession(): Promise<string> {
   const { data } = await supabase.auth.getSession();
-  if (data.session) return data.session.user.id;
+  if (data.session) {
+    // A stored session for a user the server has since deleted is worthless.
+    const { error } = await supabase.auth.getUser();
+    if (!error) return data.session.user.id;
+    await supabase.auth.signOut().catch(() => {});
+  }
   const { data: signed, error } = await supabase.auth.signInAnonymously();
   if (error || !signed.user) throw error ?? new Error("Could not sign in");
   return signed.user.id;

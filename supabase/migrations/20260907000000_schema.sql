@@ -416,6 +416,7 @@ grant execute on all functions in schema public to service_role;
 grant execute on function
   public.is_member(uuid),
   public.is_group_creator(uuid),
+  public.photo_group_id(text),
   public.record_call(uuid),
   public.group_members(uuid),
   public.get_invite_code(uuid),
