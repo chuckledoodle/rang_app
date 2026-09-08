@@ -162,7 +162,6 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
   - Codes are not hashed; a plain unique index is fine since the phone number is the second factor.
 - **Call outcomes:** strict. Only a confirmed "Yes" (or the manual "I just called" button) is recorded, and it is the only thing that moves the group's "Last call" timestamp or resets the user's personal reminder clock. No-answer and unanswered prompts store nothing. Reminders re-fire once per cadence period, so a failed attempt doesn't lead to daily nagging.
 - **Photos:** standard iOS handling. Resize on-device to a sensible max (roughly 1500 px on the long edge), JPEG, a few hundred KB cap. Slideshow displays photos with aspect-fill and a soft crossfade; no cropping UI at upload.
-
 - **Reminder time (2026-09-07):** one preferred time per user, account-wide, default 6:00 pm local, adjustable to any hour and minute in settings. This replaces the 9 a.m. to 8 p.m. window. The backend job runs hourly, so a push lands within the hour after the chosen time; that is accepted.
 - **What is per-user vs per-group:** display name and reminder time are per-user. Cadence and photo are per-group. Settings has a group dropdown for the per-group items.
 - **Onboarding:** the creator goes through the same name, cadence, and notification-permission screens as a joiner, then sees the invite code. Member names appear as a plain list in that group's settings and nowhere else.
