@@ -60,7 +60,9 @@ export default function Join() {
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         maxLength={6}
-        onSubmitEditing={canSubmit ? submit : undefined}
+        onSubmitEditing={() => {
+          if (canSubmit) submit();
+        }}
       />
       <ErrorText>{error}</ErrorText>
     </FormScreen>

@@ -47,7 +47,9 @@ export default function Name() {
         autoCapitalize="words"
         autoFocus
         maxLength={60}
-        onSubmitEditing={name.trim() ? submit : undefined}
+        onSubmitEditing={() => {
+          if (name.trim()) submit();
+        }}
       />
       <ErrorText>{error}</ErrorText>
     </FormScreen>
