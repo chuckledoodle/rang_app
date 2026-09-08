@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 
+import { registerPushToken } from "@/lib/push";
 import { useApp } from "@/lib/store";
 import { Body, Button, FormScreen, Heading } from "@/ui";
 
@@ -10,13 +11,14 @@ import { Body, Button, FormScreen, Heading } from "@/ui";
 export default function NotificationsStep() {
   const router = useRouter();
   const { group, created } = useLocalSearchParams<{ group: string; created?: string }>();
-  const { finishOnboarding } = useApp();
+  const { userId, finishOnboarding } = useApp();
   const [busy, setBusy] = useState(false);
 
   async function next() {
     setBusy(true);
     try {
       await Notifications.requestPermissionsAsync();
+      if (userId) await registerPushToken(userId);
     } catch {
       // Denied or unavailable. Nothing to do; reminders just won't arrive.
     }

@@ -181,6 +181,8 @@ Tell me when you reach a step that needs one of these, and what exactly to enter
 
 - Apple Developer Program membership; bundle ID `com.<myname>.rang`; enable the Sign in with Apple and Push Notifications capabilities on it
 - APNs key from the Apple developer portal (for Expo push)
-- Supabase project, with Sign in with Apple configured as an auth provider and anonymous sign-ins enabled
+- EAS project (`eas init`) so the app can mint Expo push tokens; its project id goes in `app.config.ts` under `extra.eas.projectId`
+- Supabase project, with Sign in with Apple configured as an auth provider (bundle ID as a client ID; manual linking enabled) and anonymous sign-ins enabled; then `supabase db push`, `supabase functions deploy`, the two function secrets, and the two Vault secrets for the reminder job (see README)
+- Xcode with the iOS platform installed (Settings > Components), for the simulator and for building to a device
 - Vercel project and the domain
 - App Store Connect record; later, screenshots, description, and the privacy questionnaire for the listing

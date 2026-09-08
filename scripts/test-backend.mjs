@@ -208,5 +208,22 @@ check("invite code is 6 digits", /^[0-9]{6}$/.test(code ?? ""), String(code));
   check("the code no longer works once the group is gone", rejoin.status === 400, JSON.stringify(rejoin.body));
 }
 
+// The reminder job: wrong secret refused, right secret runs (dry run, no pushes)
+{
+  const bad = await fetch(`${API}/functions/v1/send-reminders`, {
+    method: "POST",
+    headers: { apikey: ANON, "content-type": "application/json", "x-job-secret": "nope" },
+    body: "{}",
+  });
+  check("reminder job refuses a wrong secret", bad.status === 401, `status ${bad.status}`);
+  const ok = await fetch(`${API}/functions/v1/send-reminders`, {
+    method: "POST",
+    headers: { apikey: ANON, "content-type": "application/json", "x-job-secret": "local-dev-job-secret" },
+    body: JSON.stringify({ dry_run: true }),
+  });
+  const result = await ok.json().catch(() => ({}));
+  check("reminder job runs with the right secret", ok.status === 200 && typeof result.due === "number", JSON.stringify(result));
+}
+
 console.log(failures === 0 ? "\nAll backend checks passed." : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

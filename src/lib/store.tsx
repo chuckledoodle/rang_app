@@ -13,6 +13,7 @@ import {
 import { isAppleLinked } from "./apple";
 import { noteLaunch } from "./applePrompt";
 import { fetchMyGroups, fetchProfile, updateProfile } from "./data";
+import { registerPushToken } from "./push";
 import {
   addOnboardedGroupId,
   getCurrentGroupId,
@@ -92,6 +93,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         setUserId(uid);
         const groupCount = await load(uid);
         if (groupCount > 0) await noteLaunch();
+        registerPushToken(uid).catch(() => {});
       } catch (e) {
         // Offline or backend down: show the welcome screen; reads retry later.
         console.warn("bootstrap failed", e);

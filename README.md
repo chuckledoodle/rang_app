@@ -35,3 +35,23 @@ npx expo run:ios       # builds the dev client and opens the simulator
 ```
 
 The app uses a native module later on, so Expo Go will not work; always use the dev client.
+
+## Reminders
+
+Hourly `pg_cron` job → `pg_net` → the `send-reminders` Edge Function → Expo push.
+Who is due is decided by `due_reminders()` in the reminders migration; the
+rules are tested in `supabase/tests/reminders.test.sql`.
+
+On the hosted project, after `supabase db push`, create the two Vault secrets
+once (the migration's cron job reads them):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-reminders', 'reminder_job_url');
+select vault.create_secret('<long random string>', 'reminder_job_secret');
+```
+
+and set the same string as the function secret:
+
+```sh
+supabase secrets set REMINDER_JOB_SECRET=<long random string> PHONE_HASH_SECRET=<another long random string>
+```

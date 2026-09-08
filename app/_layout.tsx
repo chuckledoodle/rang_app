@@ -1,11 +1,11 @@
 import * as Notifications from "expo-notifications";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ensureCategory, handleResponse } from "@/lib/callDetection";
-import { AppProvider } from "@/lib/store";
+import { AppProvider, useApp } from "@/lib/store";
 import { useTheme } from "@/theme";
 
 // A notification that fires while the app is open is not shown; the inline
@@ -20,21 +20,37 @@ Notifications.setNotificationHandler({
 });
 
 function useNotificationResponses() {
+  const router = useRouter();
+  const { ready, groups, selectGroup } = useApp();
+
   useEffect(() => {
+    if (!ready) return;
+    const handle = async (response: Notifications.NotificationResponse) => {
+      const data = response.notification.request.content.data as Record<string, unknown> | null;
+      if (data?.kind === "reminder" && typeof data.groupId === "string") {
+        if (groups.some((g) => g.id === data.groupId)) {
+          await selectGroup(data.groupId);
+          router.replace("/group");
+        }
+        return;
+      }
+      await handleResponse(response);
+    };
     ensureCategory().catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      handleResponse(response).catch(() => {});
+      handle(response).catch(() => {});
     });
     // A response that launched the app before this listener existed.
     Notifications.getLastNotificationResponseAsync()
-      .then((response) => response && handleResponse(response))
+      .then((response) => response && handle(response))
       .catch(() => {});
     return () => sub.remove();
-  }, []);
+  }, [ready, groups, selectGroup, router]);
 }
 
 function Navigator() {
   const theme = useTheme();
+  useNotificationResponses();
   return (
     <Stack
       screenOptions={{
@@ -46,7 +62,6 @@ function Navigator() {
 }
 
 export default function RootLayout() {
-  useNotificationResponses();
   return (
     <SafeAreaProvider>
       <AppProvider>
