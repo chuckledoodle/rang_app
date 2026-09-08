@@ -16,6 +16,7 @@
     "@react-native-community/datetimepicker": "9.1.0",
     "@supabase/supabase-js": "^2.116.0",
     "expo": "~57.0.20",
+    "expo-apple-authentication": "~57.0.1",
     "expo-build-properties": "~57.0.17",
     "expo-constants": "~57.0.17",
     "expo-dev-client": "~57.0.18",

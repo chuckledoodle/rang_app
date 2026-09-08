@@ -13,7 +13,7 @@ import { BackLink, Heading, Screen } from "@/ui";
 // Creator-only rows appear for the creator and are never labeled as such.
 export default function Settings() {
   const router = useRouter();
-  const { groups, currentGroup, profile, selectGroup, refresh } = useApp();
+  const { groups, currentGroup, profile, appleLinked, selectGroup, refresh } = useApp();
 
   const group = currentGroup;
 
@@ -109,6 +109,15 @@ export default function Settings() {
             value={profile ? formatTime(profile.reminder_time) : undefined}
             onPress={() => router.push("/settings/reminder-time")}
           />
+          {appleLinked ? (
+            <Row label="Signed in with Apple" />
+          ) : (
+            <Row
+              label="Sign in with Apple"
+              subtitle="So you can get back in if you ever switch phones"
+              onPress={() => router.push("/settings/apple")}
+            />
+          )}
         </Section>
 
         <Section>

@@ -25,6 +25,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: false,
+    usesAppleSignIn: true,
     associatedDomains: UNIVERSAL_LINK_DOMAIN ? [`applinks:${UNIVERSAL_LINK_DOMAIN}`] : undefined,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
@@ -32,6 +33,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    "expo-apple-authentication",
     [
       "expo-image-picker",
       {

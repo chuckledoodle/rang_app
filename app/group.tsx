@@ -23,7 +23,7 @@ export default function Group() {
   const router = useRouter();
   const theme = useTheme();
   const { ready, currentGroup, refresh } = useApp();
-  const { dial, showPrompt, dismissPrompt } = useCallPrompt(currentGroup?.phone_e164 ?? null);
+  const { dial, showPrompt, dismissPrompt } = useCallPrompt(currentGroup);
   const [saving, setSaving] = useState(false);
   const [photos, setPhotos] = useState<GroupPhoto[]>([]);
   const [notice, setNotice] = useState<{ text: string; ack: () => Promise<void> } | null>(null);

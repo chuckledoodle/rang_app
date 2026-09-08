@@ -5,6 +5,8 @@ An iOS app that helps families call an elderly loved one more regularly. See `CL
 ## Layout
 
 - `supabase/` — Postgres schema, row-level security, Edge Functions, pgTAP tests
+- `modules/call-observer/` — the one native module (Swift): notices whether an outgoing call began
+- `docs/platform-notes.md` — what was verified against Apple's docs and why the design is what it is
 - `scripts/` — local test scripts
 - Expo app at the repo root: `app/` (expo-router screens), `src/` (theme, UI, lib), `app.config.ts` (the one place for name, bundle ID, domain)
 - `web/` — static site: privacy, support, invite landing page (later)

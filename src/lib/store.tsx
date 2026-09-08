@@ -10,6 +10,8 @@ import {
   type PropsWithChildren,
 } from "react";
 
+import { isAppleLinked } from "./apple";
+import { noteLaunch } from "./applePrompt";
 import { fetchMyGroups, fetchProfile, updateProfile } from "./data";
 import {
   addOnboardedGroupId,
@@ -27,6 +29,7 @@ import type { MyGroup, Profile } from "./types";
 type AppContextValue = {
   ready: boolean;
   userId: string | null;
+  appleLinked: boolean;
   profile: Profile | null;
   groups: MyGroup[];
   currentGroup: MyGroup | null;
@@ -51,18 +54,21 @@ async function ensureSession(): Promise<string> {
 export function AppProvider({ children }: PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [appleLinked, setAppleLinked] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [groups, setGroups] = useState<MyGroup[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [onboardedGroupIds, setOnboarded] = useState<Set<string>>(new Set());
 
-  const load = useCallback(async (uid: string) => {
-    const [p, g, stored, onboarded] = await Promise.all([
+  const load = useCallback(async (uid: string): Promise<number> => {
+    const [p, g, stored, onboarded, session] = await Promise.all([
       fetchProfile(uid),
       fetchMyGroups(),
       getCurrentGroupId(),
       getOnboardedGroupIds(),
+      supabase.auth.getSession(),
     ]);
+    setAppleLinked(isAppleLinked(session.data.session?.user ?? null));
     const tz = deviceTimezone();
     if (p && p.timezone !== tz) {
       p.timezone = tz;
@@ -74,6 +80,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     const current = g.find((x) => x.id === stored)?.id ?? g[0]?.id ?? null;
     setCurrentId(current);
     if (current !== stored) await setCurrentGroupId(current);
+    return g.length;
   }, []);
 
   useEffect(() => {
@@ -83,7 +90,8 @@ export function AppProvider({ children }: PropsWithChildren) {
         const uid = await ensureSession();
         if (cancelled) return;
         setUserId(uid);
-        await load(uid);
+        const groupCount = await load(uid);
+        if (groupCount > 0) await noteLaunch();
       } catch (e) {
         // Offline or backend down: show the welcome screen; reads retry later.
         console.warn("bootstrap failed", e);
@@ -133,6 +141,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     () => ({
       ready,
       userId,
+      appleLinked,
       profile,
       groups,
       currentGroup: groups.find((g) => g.id === currentId) ?? null,
@@ -141,7 +150,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       selectGroup,
       finishOnboarding,
     }),
-    [ready, userId, profile, groups, currentId, onboardedGroupIds, refresh, selectGroup, finishOnboarding],
+    [ready, userId, appleLinked, profile, groups, currentId, onboardedGroupIds, refresh, selectGroup, finishOnboarding],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

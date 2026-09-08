@@ -1,0 +1,7 @@
+{
+  "name": "call-observer",
+  "version": "1.0.0",
+  "description": "Watches for an outgoing call after the user taps the circle. Local Expo module, iOS only.",
+  "main": "index.ts",
+  "private": true
+}

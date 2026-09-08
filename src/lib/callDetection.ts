@@ -1,0 +1,105 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Notifications from "expo-notifications";
+
+import { CallObserver } from "../../modules/call-observer";
+import { recordCall } from "./data";
+
+// Timing the "Did you get to talk to X?" question.
+//
+// On tap: schedule the local notification ~10 minutes out first, then watch
+// for the call. If no outgoing call is seen, cancel the notification. If the
+// user comes back to the app, the inline prompt takes over and the
+// notification is cancelled. If they never come back, the notification asks
+// the same question with the same two buttons, answerable from the lock
+// screen. Only "Yes" records anything.
+
+export const CALL_CHECK_CATEGORY = "call-check";
+export const ACTION_YES = "yes";
+export const ACTION_NO = "no-answer";
+
+const PENDING_KEY = "rang.pendingCall";
+const NOTIFY_AFTER_SECONDS = 10 * 60;
+const WATCH_SECONDS = 45;
+
+type PendingCall = { groupId: string; notificationId: string; dialedAt: number };
+
+let categoryReady: Promise<void> | null = null;
+
+/** Registers the notification category with its two buttons. Idempotent. */
+export function ensureCategory(): Promise<void> {
+  if (!categoryReady) {
+    categoryReady = Notifications.setNotificationCategoryAsync(CALL_CHECK_CATEGORY, [
+      { identifier: ACTION_YES, buttonTitle: "Yes", options: { opensAppToForeground: false } },
+      { identifier: ACTION_NO, buttonTitle: "No answer", options: { opensAppToForeground: false } },
+    ]).then(() => undefined);
+  }
+  return categoryReady;
+}
+
+/** Called right after the tel: link opens. Never throws. */
+export async function afterDial(groupId: string, groupName: string): Promise<void> {
+  try {
+    await ensureCategory();
+    await clearPending();
+    const notificationId = await Notifications.scheduleNotificationAsync({
+      content: {
+        body: `Did you get to talk to ${groupName}?`,
+        categoryIdentifier: CALL_CHECK_CATEGORY,
+        data: { groupId },
+        sound: false,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: NOTIFY_AFTER_SECONDS,
+      },
+    });
+    await AsyncStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify({ groupId, notificationId, dialedAt: Date.now() } satisfies PendingCall),
+    );
+
+    // Without the native module (simulator, tests) assume the call happened.
+    if (!CallObserver.available) return;
+    const observed = await CallObserver.watchForOutgoingCall(WATCH_SECONDS);
+    if (!observed) await clearPending();
+  } catch {
+    // Notifications unavailable. The inline prompt still works.
+  }
+}
+
+/** The dial we are still waiting to ask about, if any. */
+export async function getPending(): Promise<PendingCall | null> {
+  try {
+    const raw = await AsyncStorage.getItem(PENDING_KEY);
+    return raw ? (JSON.parse(raw) as PendingCall) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Forgets the pending dial and cancels its notification. */
+export async function clearPending(): Promise<void> {
+  const pending = await getPending();
+  await AsyncStorage.removeItem(PENDING_KEY).catch(() => {});
+  if (pending) {
+    await Notifications.cancelScheduledNotificationAsync(pending.notificationId).catch(() => {});
+    await Notifications.dismissNotificationAsync(pending.notificationId).catch(() => {});
+  }
+}
+
+const handled = new Set<string>();
+
+/** Handles a tap on one of the notification's buttons. Safe to call twice. */
+export async function handleResponse(response: Notifications.NotificationResponse): Promise<void> {
+  const { categoryIdentifier, data } = response.notification.request.content;
+  if (categoryIdentifier !== CALL_CHECK_CATEGORY) return;
+  const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
+  if (handled.has(key)) return;
+  handled.add(key);
+  const groupId = typeof data?.groupId === "string" ? data.groupId : null;
+  await clearPending();
+  if (response.actionIdentifier === ACTION_YES && groupId) {
+    await recordCall(groupId).catch(() => {});
+  }
+  // No answer, or the notification itself tapped: nothing is stored.
+}
