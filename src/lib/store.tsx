@@ -1,4 +1,5 @@
 import * as SplashScreen from "expo-splash-screen";
+import { AppState } from "react-native";
 import {
   createContext,
   useCallback,
@@ -22,7 +23,7 @@ import type { MyGroup, Profile } from "./types";
 // App-wide state: who I am, my groups, which one is showing.
 // Loaded once at launch behind the splash screen, refreshed on demand.
 
-type AppState = {
+type AppContextValue = {
   ready: boolean;
   userId: string | null;
   profile: Profile | null;
@@ -34,7 +35,7 @@ type AppState = {
   finishOnboarding: (groupId: string) => Promise<void>;
 };
 
-const Context = createContext<AppState | null>(null);
+const Context = createContext<AppContextValue | null>(null);
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -98,6 +99,15 @@ export function AppProvider({ children }: PropsWithChildren) {
     await load(uid);
   }, [userId, load]);
 
+  // Coming back to the foreground: pick up calls other members recorded.
+  useEffect(() => {
+    if (!ready || !userId) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [ready, userId, refresh]);
+
   const selectGroup = useCallback(async (id: string) => {
     setCurrentId(id);
     await setCurrentGroupId(id);
@@ -113,7 +123,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     [refresh, selectGroup],
   );
 
-  const value = useMemo<AppState>(
+  const value = useMemo<AppContextValue>(
     () => ({
       ready,
       userId,
@@ -131,7 +141,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-export function useApp(): AppState {
+export function useApp(): AppContextValue {
   const ctx = useContext(Context);
   if (!ctx) throw new Error("useApp must be used inside AppProvider");
   return ctx;
