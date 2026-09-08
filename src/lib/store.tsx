@@ -10,7 +10,7 @@ import {
   type PropsWithChildren,
 } from "react";
 
-import { fetchMyGroups, fetchProfile } from "./data";
+import { fetchMyGroups, fetchProfile, updateProfile } from "./data";
 import {
   addOnboardedGroupId,
   getCurrentGroupId,
@@ -18,6 +18,7 @@ import {
   setCurrentGroupId,
 } from "./storage";
 import { supabase } from "./supabase";
+import { deviceTimezone } from "./time";
 import type { MyGroup, Profile } from "./types";
 
 // App-wide state: who I am, my groups, which one is showing.
@@ -62,6 +63,11 @@ export function AppProvider({ children }: PropsWithChildren) {
       getCurrentGroupId(),
       getOnboardedGroupIds(),
     ]);
+    const tz = deviceTimezone();
+    if (p && p.timezone !== tz) {
+      p.timezone = tz;
+      updateProfile(uid, { timezone: tz }).catch(() => {});
+    }
     setProfile(p);
     setGroups(g);
     setOnboarded(onboarded);
@@ -94,8 +100,8 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, [load]);
 
   const refresh = useCallback(async () => {
-    const uid = userId ?? (await ensureSession());
-    if (!userId) setUserId(uid);
+    const uid = await ensureSession();
+    if (uid !== userId) setUserId(uid);
     await load(uid);
   }, [userId, load]);
 

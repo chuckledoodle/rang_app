@@ -86,3 +86,19 @@ export function toE164(country: Country, national: string): string | null {
   const e164 = `+${country.dial}${digits}`;
   return e164.length <= 16 ? e164 : null;
 }
+
+/** Best-effort split of an E.164 number for editing. +1 defaults to the US. */
+export function fromE164(e164: string): { country: Country; national: string } {
+  const digits = e164.replace(/\D/g, "");
+  const region = getLocales()[0]?.regionCode?.toUpperCase();
+  let best: Country | null = null;
+  for (const c of COUNTRIES) {
+    if (!digits.startsWith(c.dial)) continue;
+    if (!best || c.dial.length > best.dial.length || (c.dial === best.dial && c.code === region)) {
+      best = c;
+    }
+  }
+  if (best?.dial === "1" && region !== best.code) best = US;
+  const country = best ?? defaultCountry();
+  return { country, national: digits.slice(country.dial.length) };
+}

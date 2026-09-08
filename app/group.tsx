@@ -1,27 +1,87 @@
-import { Redirect, useRouter } from "expo-router";
-import { useState } from "react";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { Backdrop } from "@/components/Backdrop";
 import { useCallPrompt } from "@/lib/callPrompt";
-import { recordCall } from "@/lib/data";
+import {
+  fetchGroupMembers,
+  fetchInviteCode,
+  markCreatorNoticeSeen,
+  markInviteCodeSeen,
+  recordCall,
+} from "@/lib/data";
 import { lastCallLine } from "@/lib/lastCall";
+import { fetchGroupPhotos, type GroupPhoto } from "@/lib/photos";
 import { useApp } from "@/lib/store";
 import { fonts, radius, spacing, useTheme } from "@/theme";
 import { Body, Button, Screen, Serif } from "@/ui";
 
-// The main screen: the circle, one line under it, and nothing else that
-// draws the eye. Settings sits quietly in a corner.
+// The main screen: the photos, the circle, one line under it. Settings sits
+// quietly in a corner. Notices for the creator appear once, then go away.
 export default function Group() {
   const router = useRouter();
   const theme = useTheme();
   const { ready, currentGroup, refresh } = useApp();
   const { dial, showPrompt, dismissPrompt } = useCallPrompt(currentGroup?.phone_e164 ?? null);
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<GroupPhoto[]>([]);
+  const [notice, setNotice] = useState<{ text: string; ack: () => Promise<void> } | null>(null);
+
+  const groupId = currentGroup?.id;
+  const groupName = currentGroup?.name;
+  const isCreator = currentGroup?.is_creator ?? false;
+  const creatorNoticePending = currentGroup?.creator_notice_pending ?? false;
+
+  // Photos: refetch whenever the screen is focused (a photo may have changed).
+  useFocusEffect(
+    useCallback(() => {
+      if (!groupId) return;
+      let cancelled = false;
+      fetchGroupMembers(groupId)
+        .then((members) => fetchGroupPhotos(groupId, members))
+        .then((p) => !cancelled && setPhotos(p))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, [groupId]),
+  );
+
+  // Creator notices: the role passed to them, or the code was rotated.
+  useEffect(() => {
+    if (!groupId || !isCreator) {
+      setNotice(null);
+      return;
+    }
+    if (creatorNoticePending) {
+      setNotice({
+        text: `The invite code for ${groupName} is now yours. It's in settings.`,
+        ack: async () => {
+          await markCreatorNoticeSeen(groupId);
+          await refresh();
+        },
+      });
+      return;
+    }
+    fetchInviteCode(groupId)
+      .then((r) => {
+        if (r?.rotated) {
+          setNotice({
+            text: `Here's a new invite code for ${groupName}: ${r.invite_code}`,
+            ack: () => markInviteCodeSeen(groupId),
+          });
+        }
+      })
+      .catch(() => {});
+  }, [groupId, groupName, isCreator, creatorNoticePending, refresh]);
 
   if (!ready) return null;
   if (!currentGroup) return <Redirect href="/" />;
 
   const group = currentGroup;
+  const hasPhotos = photos.length > 0;
+  const pill = hasPhotos ? [styles.pill, { backgroundColor: theme.background }] : null;
 
   async function confirmCall() {
     setSaving(true);
@@ -36,18 +96,33 @@ export default function Group() {
     }
   }
 
+  async function acknowledge() {
+    const n = notice;
+    setNotice(null);
+    if (n) await n.ack().catch(() => {});
+  }
+
   return (
     <Screen>
+      <Backdrop photos={photos} />
+
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/settings")}
           hitSlop={12}
-          style={styles.settings}
+          style={[styles.settings, pill]}
         >
           <Text style={[styles.settingsText, { color: theme.muted }]}>Settings</Text>
         </Pressable>
       </View>
+
+      {notice ? (
+        <View style={[styles.notice, { backgroundColor: theme.surface }]}>
+          <Body>{notice.text}</Body>
+          <Button title="OK" kind="quiet" onPress={acknowledge} />
+        </View>
+      ) : null}
 
       <View style={styles.center}>
         <Pressable
@@ -77,12 +152,14 @@ export default function Group() {
             </View>
           </View>
         ) : (
-          <Serif style={styles.lastCall}>{lastCallLine(group.last_call_at)}</Serif>
+          <View style={pill}>
+            <Serif style={styles.lastCall}>{lastCallLine(group.last_call_at)}</Serif>
+          </View>
         )}
       </View>
 
       <View style={styles.bottom}>
-        <Button title="I just called" kind="quiet" onPress={confirmCall} disabled={saving} />
+        <Button title="I just called" kind="quiet" onPress={confirmCall} disabled={saving} style={pill} />
       </View>
     </Screen>
   );
@@ -101,6 +178,17 @@ const styles = StyleSheet.create({
   },
   settingsText: {
     fontSize: 15,
+  },
+  pill: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    opacity: 0.92,
+  },
+  notice: {
+    borderRadius: radius.control,
+    padding: spacing.md,
+    gap: spacing.xs,
   },
   center: {
     flex: 1,
@@ -144,5 +232,6 @@ const styles = StyleSheet.create({
   },
   bottom: {
     paddingBottom: spacing.lg,
+    alignItems: "center",
   },
 });
