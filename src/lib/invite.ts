@@ -9,9 +9,9 @@ export function inviteLink(code: string): string | null {
 }
 
 export function inviteMessage(groupName: string, code: string): string {
-  const who = groupName || "our family";
+  const who = groupName || "the family";
   const link = inviteLink(code);
-  const lines = [`Join me on Rang so we call ${who} more often.`, `Invite code: ${code}`];
+  const lines = [`I set up a group for ${who} on Rang. Here's the code if you'd like to join: ${code}`];
   if (link) lines.push(link);
   return lines.join("\n");
 }

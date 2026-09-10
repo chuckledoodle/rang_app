@@ -31,7 +31,7 @@ What to enter, and what to say to review. Fill in once the accounts exist.
 ## Review notes (paste into App Review Information)
 
 > Rang helps a family call an elderly relative more regularly. The relative
-> never uses the app; family members join a shared group for her.
+> never uses the app; family members join a shared group for them.
 >
 > There is no login screen. The app creates an account silently on first
 > launch with credentials it keeps in the keychain; Sign in with Apple is
@@ -39,7 +39,7 @@ What to enter, and what to say to review. Fill in once the accounts exist.
 > deletion is in Settings.
 >
 > CallKit is used only to observe whether an outgoing call started after the
-> user taps the call button, so we can time a "Did you get to talk to her?"
+> user taps the call button, so we can time a "Did you get to talk to…"
 > question. The app never reads phone numbers, contacts, or call history.
 >
 > To test: tap Start a group, enter any name and a phone number you can
