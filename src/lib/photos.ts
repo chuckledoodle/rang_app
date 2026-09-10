@@ -1,3 +1,4 @@
+import { fetch as expoFetch } from "expo/fetch";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
@@ -40,19 +41,23 @@ export async function prepareJpeg(asset: ImagePicker.ImagePickerAsset): Promise<
   }
 }
 
-/** Creates or replaces the member's photo record for a group. */
+/** Creates or replaces the member's photo record for a group.
+ *  Multipart upload goes through Expo's fetch, which serializes Blob parts
+ *  itself; React Native's fetch dropped the request with a file part. */
 export async function uploadPhoto(
   groupId: string,
   userId: string,
   existingPhotoId: string | null,
   fileUri: string,
 ): Promise<void> {
+  const blob = await (await fetch(fileUri)).blob();
   const form = new FormData();
   form.append("group", groupId);
   form.append("user", userId);
-  form.append("photo", { uri: fileUri, name: "photo.jpg", type: "image/jpeg" } as unknown as Blob);
-  if (existingPhotoId) await pb.collection("photos").update(existingPhotoId, form);
-  else await pb.collection("photos").create(form);
+  form.append("photo", blob, "photo.jpg");
+  const options = { fetch: expoFetch as unknown as typeof globalThis.fetch };
+  if (existingPhotoId) await pb.collection("photos").update(existingPhotoId, form, options);
+  else await pb.collection("photos").create(form, options);
 }
 
 export async function removePhoto(photoId: string): Promise<void> {

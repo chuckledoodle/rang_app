@@ -129,11 +129,15 @@ export function BackLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function Field(props: TextInputProps) {
+/** A text field. Uncontrolled on purpose: `value` seeds the field once and
+ *  the screen tracks changes through onChangeText. A controlled input can
+ *  drop keystrokes when an unrelated re-render pushes a stale value back. */
+export function Field({ value, ...props }: TextInputProps) {
   const theme = useTheme();
   return (
     <TextInput
       placeholderTextColor={theme.muted}
+      defaultValue={value}
       {...props}
       style={[
         styles.field,
