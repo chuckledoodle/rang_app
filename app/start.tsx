@@ -46,7 +46,7 @@ export default function Start() {
       <Field
         value={name}
         onChangeText={setName}
-        placeholder="Who is this for? e.g. Grandma Jo"
+        placeholder="Who is this for?"
         autoCapitalize="words"
         autoFocus
         maxLength={60}
