@@ -114,3 +114,11 @@ footer a { color: var(--muted); margin-right: 1rem; }
 }
 
 .copy svg { display: block; }
+
+.address {
+  font-family: ui-serif, "New York", Georgia, serif;
+  font-size: 1.75rem;
+  color: var(--text);
+  text-decoration: none;
+  word-break: break-all;
+}

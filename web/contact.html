@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact Rang</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main>
+    <h1>Contact</h1>
+    <p>Questions, trouble joining, or anything else. Write to us at this address, from whichever mail app you use.</p>
+    <div class="code-row">
+      <a class="address" id="address" href="mailto:hello@getrang.com">hello@getrang.com</a>
+      <button class="copy" id="copy" type="button" aria-label="Copy email address">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        <span id="copied" hidden>Copied</span>
+      </button>
+    </div>
+    <p class="muted">We read everything. Replies can take a day or two.</p>
+  </main>
+  <footer>
+    <a href="/">Rang</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/support">Support</a>
+  </footer>
+  <script>
+    var copy = document.getElementById("copy");
+    if (navigator.clipboard) {
+      var icon = copy.querySelector("svg");
+      var copied = document.getElementById("copied");
+      copy.addEventListener("click", function () {
+        navigator.clipboard.writeText("hello@getrang.com").then(function () {
+          icon.hidden = true;
+          copied.hidden = false;
+          setTimeout(function () { icon.hidden = false; copied.hidden = true; }, 1500);
+        });
+      });
+    } else {
+      copy.hidden = true;
+    }
+  </script>
+</body>
+</html>
