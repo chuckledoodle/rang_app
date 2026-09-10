@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import PocketBase, { AsyncAuthStore, ClientResponseError } from "pocketbase";
 
@@ -52,8 +53,7 @@ type Credentials = { email: string; password: string };
 
 function randomString(length: number): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
+  const bytes = Crypto.getRandomBytes(length);
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
