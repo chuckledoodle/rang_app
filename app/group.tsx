@@ -2,6 +2,8 @@ import { Redirect, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { Image } from "expo-image";
+
 import { Backdrop } from "@/components/Backdrop";
 import { api } from "@/lib/api";
 import { useCallPrompt } from "@/lib/callPrompt";
@@ -121,6 +123,13 @@ export default function Group() {
             { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
           ]}
         >
+          <Image
+            source={require("../assets/handset.png")}
+            style={styles.handset}
+            tintColor={theme.onAccent}
+            contentFit="contain"
+            accessibilityIgnoresInvertColors
+          />
           <Text
             numberOfLines={2}
             adjustsFontSizeToFit
@@ -199,10 +208,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  handset: {
+    width: 30,
+    height: 30,
   },
   circleName: {
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 32,
     textAlign: "center",
   },
   lastCall: {
