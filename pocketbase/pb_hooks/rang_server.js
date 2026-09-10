@@ -191,15 +191,20 @@ function runReminders(dryRun) {
     });
     if (!isDue) continue;
     const devices = $app.findRecordsByFilter("devices", "user = {:u}", "", 0, 0, { u: user.id });
-    due.push({ membership: m, groupId: group.id, groupName: group.getString("name"), tokens: devices.map((d) => d.getString("token")) });
+    due.push({ membership: m, userId: user.id, groupId: group.id, groupName: group.getString("name"), tokens: devices.map((d) => d.getString("token")) });
   }
 
+  // Wording varies, and never repeats within one person's batch.
+  const usedByUser = {};
   const messages = [];
   for (const d of due) {
+    const used = usedByUser[d.userId] || (usedByUser[d.userId] = new Set());
+    const { body, index } = lib.reminderBody(d.groupName, used);
+    used.add(index);
     for (const token of d.tokens) {
       messages.push({
         to: token,
-        body: lib.reminderBody(d.groupName),
+        body,
         data: { kind: "reminder", groupId: d.groupId },
         sound: "default",
       });

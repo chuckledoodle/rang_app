@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { isDue, parseReminderTime, normalizePhone, normalizeCode } = require("../../pocketbase/pb_hooks/rang_lib.js");
+const { isDue, parseReminderTime, normalizePhone, normalizeCode, reminderBody, REMINDER_LINES } = require("../../pocketbase/pb_hooks/rang_lib.js");
 
 // Ann, New York (UTC-4 in September), reminders at 18:00, joined
 // 2026-09-01 15:00 UTC, cadence 7 days. Day-7 boundary: 2026-09-08 15:00 UTC.
@@ -63,4 +63,19 @@ test("phone and code normalization", () => {
   assert.equal(normalizeCode("1234"), null);
   assert.equal(parseReminderTime("06:05"), 365);
   assert.equal(parseReminderTime("25:00"), null);
+});
+
+test("reminder wording names the group and varies within a batch", () => {
+  const used = new Set();
+  const seen = new Set();
+  for (let i = 0; i < REMINDER_LINES.length; i++) {
+    const { body, index } = reminderBody("Mimi", used);
+    assert.ok(body.includes("Mimi"), body);
+    assert.ok(!seen.has(index), "repeated wording in one batch");
+    assert.doesNotMatch(body, /!|should|goal/);
+    seen.add(index);
+    used.add(index);
+  }
+  // Once every wording is used, it starts over rather than failing.
+  assert.ok(reminderBody("Mimi", used).body.includes("Mimi"));
 });

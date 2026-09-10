@@ -61,8 +61,28 @@ function pbDate(ms) {
   return new Date(ms).toISOString().replace("T", " ");
 }
 
-function reminderBody(groupName) {
-  return `It's been a little while. Want to give ${groupName} a call?`;
+const REMINDER_LINES = [
+  (n) => `It's been a little while. Want to give ${n} a call?`,
+  (n) => `${n} might like to hear from you.`,
+  (n) => `A good moment to ring ${n}?`,
+  (n) => `It's been a few days since you and ${n} talked.`,
+  (n) => `If you have a minute, ${n} would be a nice call.`,
+  (n) => `Checking in: how about a call to ${n}?`,
+  (n) => `${n}. No rush, just a reminder.`,
+  (n) => `Time for a quick call to ${n}, if today works.`,
+];
+
+/**
+ * One of several wordings, chosen at random. `used` is the set of indexes
+ * already sent to this person in the current batch, so three reminders at
+ * once never read the same. Returns { body, index }.
+ */
+function reminderBody(groupName, used, random = Math.random) {
+  const taken = used || new Set();
+  let choices = REMINDER_LINES.map((_, i) => i).filter((i) => !taken.has(i));
+  if (choices.length === 0) choices = REMINDER_LINES.map((_, i) => i);
+  const index = choices[Math.floor(random() * choices.length)];
+  return { body: REMINDER_LINES[index](groupName), index };
 }
 
 const JOIN_MESSAGE = "That didn't match. Check the number and code.";
@@ -73,6 +93,7 @@ module.exports = {
   parseReminderTime,
   isDue,
   reminderBody,
+  REMINDER_LINES,
   pbDate,
   JOIN_MESSAGE,
   DAY_MS,
