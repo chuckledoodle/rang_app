@@ -94,7 +94,7 @@ export default function Settings() {
 
             <Section title={group.name}>
               <Row
-                label="Your photo"
+                label="Your group slideshow photo"
                 value={me?.photo ? undefined : "None"}
                 trailing={
                   myPhoto ? (

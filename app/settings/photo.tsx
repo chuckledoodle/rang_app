@@ -71,7 +71,7 @@ export default function Photo() {
         )
       }
     >
-      <Heading>Your photo</Heading>
+      <Heading>Your group slideshow photo</Heading>
       <Body muted>Shown to everyone in {currentGroup?.name ?? "the group"}'s group, as the background.</Body>
       {justAdded ? <Body>Photo added</Body> : null}
       <ErrorText>{error}</ErrorText>
