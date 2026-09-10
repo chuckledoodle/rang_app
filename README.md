@@ -49,11 +49,7 @@ and sends through Expo push. Who is due is decided by `isDue` in
 
 ## Deploying the backend
 
-1. Run PocketBase on a small server with a persistent volume (Fly.io, a VPS, or PocketHost),
-   with `pb_migrations/` and `pb_hooks/` from this repo and these environment variables:
-   `RANG_PHONE_HASH_SECRET`, `RANG_JOB_SECRET` (long random strings).
-2. In the admin UI, under the `users` collection's OAuth2 settings, add **Apple** with the
-   bundle ID as client ID and a client secret generated from the Apple Services key.
-   The secret expires every six months.
-3. Back up `pb_data` nightly (Litestream or a plain copy to object storage).
-4. Point the app at it: `EXPO_PUBLIC_POCKETBASE_URL` in the EAS build profile.
+Live at https://api.getrang.com on AWS Lightsail. `scripts/deploy-backend.sh`
+pushes `pocketbase/pb_migrations` and `pb_hooks` plus the secrets and restarts
+the service. Everything about the server, backups and alerts is in
+`docs/ops.md`.
