@@ -161,7 +161,7 @@ export default function Group() {
   );
 }
 
-const CIRCLE = 200;
+const CIRCLE = 176;
 
 const styles = StyleSheet.create({
   topBar: {

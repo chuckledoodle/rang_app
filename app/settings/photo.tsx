@@ -58,13 +58,14 @@ export default function Photo() {
 
   return (
     <FormScreen
-      onBack={() => router.back()}
+      // Once a photo exists, Done is the way out; Back would do the same.
+      onBack={hasPhoto ? undefined : () => router.back()}
       footer={
         hasPhoto ? (
           <>
-            <Button title="Done" onPress={() => router.back()} disabled={busy} />
             <Button title="Replace photo" kind="secondary" onPress={choose} disabled={busy} />
             <Button title="Remove photo" kind="quiet" onPress={remove} disabled={busy} />
+            <Button title="Done" onPress={() => router.back()} disabled={busy} />
           </>
         ) : (
           <Button title="Choose a photo" onPress={choose} disabled={busy} />
@@ -92,9 +93,10 @@ export default function Photo() {
 const styles = StyleSheet.create({
   frame: {
     flex: 1,
-    maxHeight: 420,
+    maxHeight: 360,
     borderRadius: radius.control,
     overflow: "hidden",
     marginTop: spacing.sm,
+    marginBottom: spacing.md,
   },
 });
