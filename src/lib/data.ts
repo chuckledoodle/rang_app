@@ -14,6 +14,11 @@ export async function setCadence(membershipId: string, cadenceDays: number | nul
   await pb.collection("memberships").update(membershipId, { cadence_days: cadenceDays });
 }
 
+/** The join/start steps for this group are finished; never ask again. */
+export async function markSetupComplete(membershipId: string): Promise<void> {
+  await pb.collection("memberships").update(membershipId, { setup_complete: true });
+}
+
 export async function registerDevice(userId: string, token: string): Promise<void> {
   try {
     const existing = await pb.collection("devices").getFirstListItem(pb.filter("token = {:t}", { t: token }));

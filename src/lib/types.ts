@@ -13,6 +13,7 @@ export type MyGroup = {
   phone_e164: string;
   last_call_at: string | null;
   cadence_days: number | null;
+  setup_complete: boolean;
   creator_notice_pending: boolean;
   is_creator: boolean;
   members: Member[];

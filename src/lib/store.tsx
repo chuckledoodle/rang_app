@@ -12,16 +12,11 @@ import { AppState } from "react-native";
 
 import { api } from "./api";
 import { noteLaunch } from "./applePrompt";
-import { updateProfile } from "./data";
+import { markSetupComplete, updateProfile } from "./data";
 import { ensureSession } from "./pb";
 import { fetchFileToken } from "./photos";
 import { registerPushToken } from "./push";
-import {
-  addOnboardedGroupId,
-  getCurrentGroupId,
-  getOnboardedGroupIds,
-  setCurrentGroupId,
-} from "./storage";
+import { getCurrentGroupId, setCurrentGroupId } from "./storage";
 import { deviceTimezone, deviceUtcOffsetMinutes } from "./time";
 import type { MyGroup, Profile } from "./types";
 
@@ -36,7 +31,6 @@ type AppContextValue = {
   groups: MyGroup[];
   currentGroup: MyGroup | null;
   fileToken: string | null;
-  onboardedGroupIds: Set<string>;
   refresh: () => Promise<void>;
   selectGroup: (id: string) => Promise<void>;
   finishOnboarding: (groupId: string) => Promise<void>;
@@ -53,18 +47,12 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [groups, setGroups] = useState<MyGroup[]>([]);
   const [fileToken, setFileToken] = useState<string | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const [onboardedGroupIds, setOnboarded] = useState<Set<string>>(new Set());
 
   const load = useCallback(async (): Promise<number> => {
-    const [me, stored, onboarded] = await Promise.all([
-      api.me(),
-      getCurrentGroupId(),
-      getOnboardedGroupIds(),
-    ]);
+    const [me, stored] = await Promise.all([api.me(), getCurrentGroupId()]);
     setUserId(me.user.id);
     setProfile(me.user);
     setGroups(me.groups);
-    setOnboarded(onboarded);
     const current = me.groups.find((g) => g.id === stored)?.id ?? me.groups[0]?.id ?? null;
     setCurrentId(current);
     if (current !== stored) await setCurrentGroupId(current);
@@ -127,12 +115,12 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const finishOnboarding = useCallback(
     async (groupId: string) => {
-      await addOnboardedGroupId(groupId);
-      setOnboarded((prev) => new Set(prev).add(groupId));
+      const membershipId = groups.find((g) => g.id === groupId)?.membership_id;
+      if (membershipId) await markSetupComplete(membershipId).catch(() => {});
       await selectGroup(groupId);
       await refresh();
     },
-    [refresh, selectGroup],
+    [groups, refresh, selectGroup],
   );
 
   const value = useMemo<AppContextValue>(
@@ -143,12 +131,11 @@ export function AppProvider({ children }: PropsWithChildren) {
       groups,
       currentGroup: groups.find((g) => g.id === currentId) ?? null,
       fileToken,
-      onboardedGroupIds,
       refresh,
       selectGroup,
       finishOnboarding,
     }),
-    [ready, userId, profile, groups, currentId, fileToken, onboardedGroupIds, refresh, selectGroup, finishOnboarding],
+    [ready, userId, profile, groups, currentId, fileToken, refresh, selectGroup, finishOnboarding],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

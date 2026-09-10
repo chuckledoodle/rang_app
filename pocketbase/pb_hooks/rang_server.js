@@ -148,6 +148,7 @@ function me(auth) {
       phone_e164: g.getString("phone_e164"),
       last_call_at: g.getString("last_call_at") || null,
       cadence_days: m.get("cadence_days") ? m.getInt("cadence_days") : null,
+      setup_complete: m.getBool("setup_complete"),
       creator_notice_pending: m.getBool("creator_notice_pending"),
       is_creator: g.getString("creator") === auth.id,
       members,

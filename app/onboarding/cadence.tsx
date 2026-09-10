@@ -13,6 +13,7 @@ export default function Cadence() {
   const router = useRouter();
   const { group, created } = useLocalSearchParams<{ group: string; created?: string }>();
   const { groups } = useApp();
+  const groupName = groups.find((g) => g.id === group)?.name;
 
   const [days, setDays] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,6 +39,7 @@ export default function Cadence() {
       footer={<Button title="Continue" onPress={submit} disabled={days === null || busy} />}
     >
       <CadenceStepper value={days} onChange={setDays} />
+      {groups.length > 1 && groupName ? <Body muted>For {groupName}'s group</Body> : null}
       <Body muted>You can change this anytime</Body>
       <ErrorText>{error}</ErrorText>
     </FormScreen>
