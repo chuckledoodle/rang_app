@@ -47,12 +47,19 @@ notes first; migrations run automatically on start.
    (Settings → Backups → upload → restore). The secrets must match the
    originals or existing phone hashes will not match on join.
 
-## Still to configure
+## Sign in with Apple
 
-- Sign in with Apple: in the admin dashboard, `users` collection → OAuth2 →
-  add Apple with client ID `com.charliegerard.rang` and a client secret
-  generated from the Apple Services key (Team ID `9XERV27879`). The secret
-  expires every six months; PocketBase's generator makes a new one.
-- The SNS email subscription needs confirming from the email AWS sends.
+Configured 2026-09-10 on the `users` collection: provider `apple`, client ID
+`com.charliegerard.rang`, client secret generated from the Apple key
+`954H8365XW` (Team ID `9XERV27879`) by `~/.rang/apple-client-secret.mjs`.
+**The secret expires 2027-03-09. Renew before then:**
+
+```sh
+node ~/.rang/apple-client-secret.mjs > ~/.rang/apple-secret.json
+# then PATCH /api/collections/users with the new clientSecret (admin token), as in the session notes
+```
+
+## Notes
+
 - The AWS CLI on the Mac uses `aws login` temporary credentials; rerun it
   before any AWS command after they expire.
