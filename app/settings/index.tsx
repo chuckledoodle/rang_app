@@ -1,9 +1,11 @@
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { ActionSheetIOS, Alert, ScrollView, StyleSheet } from "react-native";
 
 import { Row, Section } from "@/components/Row";
 import { api } from "@/lib/api";
 import { forgetSession } from "@/lib/pb";
+import { groupPhotos } from "@/lib/photos";
 import { useApp } from "@/lib/store";
 import { formatTime } from "@/lib/time";
 import { spacing } from "@/theme";
@@ -13,10 +15,12 @@ import { BackLink, Heading, Screen } from "@/ui";
 // Creator-only rows appear for the creator and are never labeled as such.
 export default function Settings() {
   const router = useRouter();
-  const { groups, currentGroup, profile, selectGroup, refresh } = useApp();
+  const { userId, groups, currentGroup, profile, fileToken, selectGroup, refresh } = useApp();
   const appleLinked = profile?.apple_linked ?? false;
 
   const group = currentGroup;
+  const me = group?.members.find((m) => m.id === userId);
+  const myPhoto = me?.photo && fileToken ? groupPhotos([me], fileToken)[0] : null;
 
   function chooseGroup() {
     if (groups.length < 2) return;
@@ -89,7 +93,20 @@ export default function Settings() {
             </Section>
 
             <Section title={group.name}>
-              <Row label="Your photo" onPress={() => router.push("/settings/photo")} />
+              <Row
+                label="Your photo"
+                value={me?.photo ? undefined : "None"}
+                trailing={
+                  myPhoto ? (
+                    <Image
+                      source={{ uri: myPhoto.url, cacheKey: myPhoto.cacheKey }}
+                      style={styles.thumb}
+                      contentFit="cover"
+                    />
+                  ) : null
+                }
+                onPress={() => router.push("/settings/photo")}
+              />
               <Row label="Reminder" value={cadence} onPress={() => router.push("/settings/cadence")} />
               <Row label="Members" onPress={() => router.push("/settings/members")} />
               {group.is_creator ? (
@@ -136,6 +153,11 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  thumb: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
   content: {
     gap: spacing.lg,
     paddingTop: spacing.md,

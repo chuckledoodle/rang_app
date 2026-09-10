@@ -36,8 +36,9 @@ export function ensureCategory(): Promise<void> {
   return categoryReady;
 }
 
-/** Called right after the tel: link opens. Never throws. */
-export async function afterDial(groupId: string, groupName: string): Promise<void> {
+/** Called right after the tel: link opens. Resolves true once an outgoing
+ *  call was actually placed, false if the call sheet was cancelled. Never throws. */
+export async function afterDial(groupId: string, groupName: string): Promise<boolean> {
   try {
     await ensureCategory();
     await clearPending();
@@ -58,12 +59,13 @@ export async function afterDial(groupId: string, groupName: string): Promise<voi
       JSON.stringify({ groupId, notificationId, dialedAt: Date.now() } satisfies PendingCall),
     );
 
-    // Without the native module (simulator, tests) assume the call happened.
-    if (!CallObserver.available) return;
+    // Without the native module (simulator, tests) nothing can be observed.
+    if (!CallObserver.available) return false;
     const observed = await CallObserver.watchForOutgoingCall(WATCH_SECONDS);
     if (!observed) await clearPending();
+    return observed;
   } catch {
-    // Notifications unavailable. The inline prompt still works.
+    return false;
   }
 }
 

@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Section } from "@/components/Row";
@@ -8,14 +9,16 @@ import type { Member } from "@/lib/types";
 import { spacing, useTheme } from "@/theme";
 import { Body, FormScreen, Heading } from "@/ui";
 
-// Names only, in name order. The creator can remove someone; nobody else
-// sees anything different, and the removed person is told nothing.
+// Names only, shuffled each time so the order implies nothing. The creator
+// can remove someone; nobody else sees anything different, and the removed
+// person is told nothing.
 export default function Members() {
   const router = useRouter();
   const theme = useTheme();
   const { userId, currentGroup, refresh } = useApp();
-  const members = currentGroup?.members ?? [];
   const groupId = currentGroup?.id;
+  const memberList = currentGroup?.members;
+  const members = useMemo(() => shuffle(memberList ?? []), [memberList]);
 
   function remove(member: Member) {
     if (!groupId) return;
@@ -50,6 +53,15 @@ export default function Members() {
       </Section>
     </FormScreen>
   );
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 const styles = StyleSheet.create({

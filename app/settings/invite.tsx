@@ -36,7 +36,7 @@ export default function InviteSettings() {
 
   function replace() {
     if (!groupId) return;
-    Alert.alert("Make a new code?", "The current code will stop working.", [
+    Alert.alert("Generate a new code?", "The current code will stop working.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "New code",
@@ -57,7 +57,7 @@ export default function InviteSettings() {
       footer={
         <>
           <Button title="Share invite" onPress={share} disabled={!code} />
-          <Button title="Make a new code" kind="quiet" onPress={replace} disabled={!code} />
+          <Button title="Generate new code" kind="quiet" onPress={replace} disabled={!code} />
         </>
       }
     >

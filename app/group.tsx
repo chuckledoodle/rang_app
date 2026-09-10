@@ -132,6 +132,15 @@ export default function Group() {
 
         {showPrompt ? (
           <View style={[styles.prompt, { backgroundColor: theme.surface }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
+              onPress={dismissPrompt}
+              hitSlop={12}
+              style={styles.promptClose}
+            >
+              <Text style={[styles.promptCloseText, { color: theme.muted }]}>×</Text>
+            </Pressable>
             <Body style={styles.promptText}>Did you get to talk to {group.name}?</Body>
             <View style={styles.promptButtons}>
               <Button title="Yes" onPress={confirmCall} disabled={saving} style={styles.promptButton} />
@@ -152,7 +161,7 @@ export default function Group() {
   );
 }
 
-const CIRCLE = 240;
+const CIRCLE = 200;
 
 const styles = StyleSheet.create({
   topBar: {
@@ -205,7 +214,18 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     borderRadius: radius.control,
     padding: spacing.md,
+    paddingTop: spacing.lg,
     gap: spacing.md,
+  },
+  promptClose: {
+    position: "absolute",
+    top: spacing.xs,
+    right: spacing.sm,
+    padding: spacing.xs,
+  },
+  promptCloseText: {
+    fontSize: 22,
+    lineHeight: 24,
   },
   promptText: {
     textAlign: "center",

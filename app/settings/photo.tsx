@@ -16,6 +16,7 @@ export default function Photo() {
   const { userId, currentGroup, fileToken, refresh } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
 
   const groupId = currentGroup?.id;
   const me = currentGroup?.members.find((m) => m.id === userId) ?? null;
@@ -32,6 +33,7 @@ export default function Photo() {
       const uri = await prepareJpeg(asset);
       await uploadPhoto(groupId, userId, me?.photo?.id ?? null, uri);
       await refresh();
+      setJustAdded(true);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -46,6 +48,7 @@ export default function Photo() {
     try {
       await removePhoto(me.photo.id);
       await refresh();
+      setJustAdded(false);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -57,14 +60,20 @@ export default function Photo() {
     <FormScreen
       onBack={() => router.back()}
       footer={
-        <>
-          <Button title={hasPhoto ? "Replace photo" : "Choose a photo"} onPress={choose} disabled={busy} />
-          {hasPhoto ? <Button title="Remove photo" kind="quiet" onPress={remove} disabled={busy} /> : null}
-        </>
+        hasPhoto ? (
+          <>
+            <Button title="Done" onPress={() => router.back()} disabled={busy} />
+            <Button title="Replace photo" kind="secondary" onPress={choose} disabled={busy} />
+            <Button title="Remove photo" kind="quiet" onPress={remove} disabled={busy} />
+          </>
+        ) : (
+          <Button title="Choose a photo" onPress={choose} disabled={busy} />
+        )
       }
     >
       <Heading>Your photo</Heading>
       <Body muted>Shown to everyone in {currentGroup?.name ?? "the group"}'s group, as the background.</Body>
+      {justAdded ? <Body>Photo added</Body> : null}
       <ErrorText>{error}</ErrorText>
       <View style={[styles.frame, { backgroundColor: theme.surface }]}>
         {mine ? (

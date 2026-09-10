@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { radius, spacing, useTheme } from "@/theme";
@@ -22,6 +22,7 @@ export function Row({
   onPress,
   accent,
   action,
+  trailing,
 }: {
   label: string;
   value?: string;
@@ -30,6 +31,8 @@ export function Row({
   accent?: boolean;
   /** An action (confirmation, sheet) rather than a screen: no chevron. */
   action?: boolean;
+  /** Something small on the right, before the chevron (a thumbnail). */
+  trailing?: ReactNode;
 }) {
   const theme = useTheme();
   const content = (
@@ -43,6 +46,7 @@ export function Row({
           {value}
         </Text>
       ) : null}
+      {trailing}
       {onPress && !action ? <Text style={[styles.chevron, { color: theme.muted }]}>›</Text> : null}
     </View>
   );
