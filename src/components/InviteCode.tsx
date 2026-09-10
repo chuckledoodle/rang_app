@@ -1,7 +1,6 @@
-import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import { spacing, useTheme } from "@/theme";
 
@@ -18,8 +17,15 @@ export function InviteCode({ code }: { code: string | null }) {
 
   async function copy() {
     if (!code) return;
-    await Clipboard.setStringAsync(code);
-    setCopied(true);
+    try {
+      // Loaded on tap: a build without the native clipboard module falls
+      // back to the share sheet, which has its own Copy action.
+      const Clipboard = await import("expo-clipboard");
+      await Clipboard.setStringAsync(code);
+      setCopied(true);
+    } catch {
+      await Share.share({ message: code });
+    }
   }
 
   return (
