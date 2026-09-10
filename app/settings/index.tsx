@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { ActionSheetIOS, Alert, ScrollView, StyleSheet } from "react-native";
+import { ActionSheetIOS, Alert, ScrollView, StyleSheet, Text } from "react-native";
 
 import { Row, Section } from "@/components/Row";
 import { api } from "@/lib/api";
@@ -8,13 +8,14 @@ import { forgetSession } from "@/lib/pb";
 import { groupPhotos } from "@/lib/photos";
 import { useApp } from "@/lib/store";
 import { formatTime } from "@/lib/time";
-import { spacing } from "@/theme";
+import { spacing, useTheme } from "@/theme";
 import { BackLink, Heading, Screen } from "@/ui";
 
 // Settings. The group dropdown at the top is the only way to switch groups.
 // Creator-only rows appear for the creator and are never labeled as such.
 export default function Settings() {
   const router = useRouter();
+  const theme = useTheme();
   const { userId, groups, currentGroup, profile, fileToken, selectGroup, refresh } = useApp();
   const appleLinked = profile?.apple_linked ?? false;
 
@@ -88,6 +89,11 @@ export default function Settings() {
                 label="Group"
                 value={group.name}
                 action
+                trailing={
+                  groups.length > 1 ? (
+                    <Text style={[styles.dropdown, { color: theme.muted }]}>⌄</Text>
+                  ) : null
+                }
                 onPress={groups.length > 1 ? chooseGroup : undefined}
               />
             </Section>
@@ -153,6 +159,11 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  dropdown: {
+    fontSize: 20,
+    lineHeight: 22,
+    marginTop: -6,
+  },
   thumb: {
     width: 32,
     height: 32,
