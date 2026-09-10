@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 
 import { PhoneField } from "@/components/PhoneField";
 import { api } from "@/lib/api";
@@ -22,6 +22,37 @@ export default function Join() {
   const [code, setCode] = useState(params.code?.replace(/\D/g, "").slice(0, 6) ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [canPaste, setCanPaste] = useState(false);
+  const [pasted, setPasted] = useState<string | null>(null);
+
+  // Someone who installed from the invite page may have the code on the
+  // clipboard. Only offer it; reading happens on their tap, with iOS's own
+  // paste notice. Builds without the clipboard module simply don't offer it.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      import("expo-clipboard")
+        .then((c) => c.hasStringAsync())
+        .then((has) => !cancelled && setCanPaste(has))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
+
+  async function pasteCode() {
+    try {
+      const Clipboard = await import("expo-clipboard");
+      const text = (await Clipboard.getStringAsync()).replace(/\D/g, "");
+      if (/^[0-9]{6}$/.test(text)) {
+        setCode(text);
+        setPasted(text);
+      }
+    } catch {
+      // nothing to paste
+    }
+  }
 
   const phone = toE164(country, national);
   const canSubmit = phone !== null && code.length === 6 && !busy;
@@ -56,6 +87,7 @@ export default function Join() {
         autoFocus
       />
       <Field
+        key={pasted ?? "typed"}
         value={code}
         onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
         placeholder="Invite code"
@@ -66,6 +98,9 @@ export default function Join() {
           if (canSubmit) submit();
         }}
       />
+      {canPaste && code.length < 6 ? (
+        <Button title="Paste code" kind="quiet" onPress={pasteCode} />
+      ) : null}
       <ErrorText>{error}</ErrorText>
     </FormScreen>
   );
