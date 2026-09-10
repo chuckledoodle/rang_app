@@ -1,23 +1,37 @@
 import * as Notifications from "expo-notifications";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { registerPushToken } from "@/lib/push";
 import { useApp } from "@/lib/store";
 import { Body, Button, FormScreen, Heading } from "@/ui";
 
 // Asks iOS for notification permission, right after the cadence screen.
-// Whatever they answer, the flow continues.
+// iOS asks once per device, so when the answer already exists (a second
+// group, or a reinstall) this screen is skipped. Whatever they answer, the
+// flow continues.
 export default function NotificationsStep() {
   const router = useRouter();
   const { group, created } = useLocalSearchParams<{ group: string; created?: string }>();
   const { userId, finishOnboarding } = useApp();
   const [busy, setBusy] = useState(false);
+  const [settled, setSettled] = useState<boolean | null>(null);
 
-  async function next() {
+  useEffect(() => {
+    Notifications.getPermissionsAsync()
+      .then((p) => setSettled(p.status !== "undetermined"))
+      .catch(() => setSettled(false));
+  }, []);
+
+  useEffect(() => {
+    if (settled) proceed(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
+
+  async function proceed(ask: boolean) {
     setBusy(true);
     try {
-      await Notifications.requestPermissionsAsync();
+      if (ask) await Notifications.requestPermissionsAsync();
       if (userId) await registerPushToken(userId);
     } catch {
       // Denied or unavailable. Nothing to do; reminders just won't arrive.
@@ -30,8 +44,10 @@ export default function NotificationsStep() {
     }
   }
 
+  if (settled !== false) return null;
+
   return (
-    <FormScreen footer={<Button title="Continue" onPress={next} disabled={busy} />}>
+    <FormScreen footer={<Button title="Continue" onPress={() => proceed(true)} disabled={busy} />}>
       <Heading>Reminders arrive as notifications</Heading>
       <Body muted>iOS will ask you next.</Body>
     </FormScreen>
