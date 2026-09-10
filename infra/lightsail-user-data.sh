@@ -1,9 +1,9 @@
 #!/bin/bash
 # First-boot script for the PocketBase server on Lightsail (Ubuntu 24.04).
-# Installs PocketBase as a systemd service under a dedicated user, with its
+# Lightsail runs this with plain sh, so keep it POSIX. Installs PocketBase as a systemd service under a dedicated user, with its
 # data on the instance disk and automatic https for the hostname below.
 # Secrets are written by scripts/deploy-backend.sh, not here.
-set -euo pipefail
+set -eu
 
 PB_VERSION="0.40.3"
 PB_HOST="api.getrang.com"
