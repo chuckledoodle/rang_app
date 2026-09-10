@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import PocketBase, { AsyncAuthStore, ClientResponseError } from "pocketbase";
 
@@ -14,14 +15,34 @@ if (!url) throw new Error("Set EXPO_PUBLIC_POCKETBASE_URL in .env");
 const AUTH_KEY = "rang.pb.auth";
 const CREDENTIALS_KEY = "rang.pb.credentials";
 
+// The keychain is the home for these. If it is unavailable (an unsigned
+// local build has no keychain entitlement) fall back to app storage so
+// development still works; a real device build always has the keychain.
+const secret = {
+  async get(key: string): Promise<string | null> {
+    try {
+      return await SecureStore.getItemAsync(key);
+    } catch {
+      return AsyncStorage.getItem(key);
+    }
+  },
+  async set(key: string, value: string): Promise<void> {
+    try {
+      await SecureStore.setItemAsync(key, value);
+    } catch {
+      await AsyncStorage.setItem(key, value);
+    }
+  },
+  async remove(key: string): Promise<void> {
+    await SecureStore.deleteItemAsync(key).catch(() => {});
+    await AsyncStorage.removeItem(key).catch(() => {});
+  },
+};
+
 const authStore = new AsyncAuthStore({
-  save: async (serialized) => {
-    await SecureStore.setItemAsync(AUTH_KEY, serialized);
-  },
-  clear: async () => {
-    await SecureStore.deleteItemAsync(AUTH_KEY);
-  },
-  initial: SecureStore.getItemAsync(AUTH_KEY).then((v) => v ?? undefined),
+  save: (serialized) => secret.set(AUTH_KEY, serialized),
+  clear: () => secret.remove(AUTH_KEY),
+  initial: secret.get(AUTH_KEY).then((v) => v ?? undefined),
 });
 
 export const pb = new PocketBase(url, authStore);
@@ -37,7 +58,7 @@ function randomString(length: number): string {
 }
 
 async function loadCredentials(): Promise<Credentials | null> {
-  const raw = await SecureStore.getItemAsync(CREDENTIALS_KEY);
+  const raw = await secret.get(CREDENTIALS_KEY);
   return raw ? (JSON.parse(raw) as Credentials) : null;
 }
 
@@ -48,7 +69,7 @@ async function createAccount(): Promise<Credentials> {
     password: creds.password,
     passwordConfirm: creds.password,
   });
-  await SecureStore.setItemAsync(CREDENTIALS_KEY, JSON.stringify(creds));
+  await secret.set(CREDENTIALS_KEY, JSON.stringify(creds));
   return creds;
 }
 
@@ -76,7 +97,7 @@ export async function ensureSession(): Promise<string> {
     } catch (e) {
       if (!(e instanceof ClientResponseError) || e.status < 400 || e.status >= 500) throw e;
       // The account is gone (deleted elsewhere). Start over.
-      await SecureStore.deleteItemAsync(CREDENTIALS_KEY);
+      await secret.remove(CREDENTIALS_KEY);
     }
   }
   creds = await createAccount();
@@ -87,12 +108,12 @@ export async function ensureSession(): Promise<string> {
 /** Forgets this device's session and credentials. Used after account deletion. */
 export async function forgetSession(): Promise<void> {
   pb.authStore.clear();
-  await SecureStore.deleteItemAsync(CREDENTIALS_KEY);
+  await secret.remove(CREDENTIALS_KEY);
 }
 
 /** Restoring an older account (Sign in with Apple on a new phone) replaces the stored credentials. */
 export async function dropCredentials(): Promise<void> {
-  await SecureStore.deleteItemAsync(CREDENTIALS_KEY);
+  await secret.remove(CREDENTIALS_KEY);
 }
 
 export const OFFLINE_MESSAGE = "Couldn't reach the server. Check your connection.";
