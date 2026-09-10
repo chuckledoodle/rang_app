@@ -1,2 +1,2 @@
 # The invite page reads the code from the path.
-/join/*  /join/index.html  200
+/join/*  /join  200
