@@ -9,7 +9,7 @@ An iOS app that helps families call an elderly loved one more regularly. See `CL
 - `docs/platform-notes.md` — what was verified against Apple's docs and why the design is what it is
 - `scripts/` — local test scripts
 - Expo app at the repo root: `app/` (expo-router screens), `src/` (theme, UI, lib), `app.config.ts` (the one place for name, bundle ID, domain)
-- `web/` — static site: privacy, support, invite landing page (later)
+- `web/` — static site on Cloudflare Pages at getrang.com: privacy, support, invite landing page
 
 ## Backend, locally
 

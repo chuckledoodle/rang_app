@@ -6,8 +6,8 @@ export const APP_NAME = "Rang";
 const SLUG = "rang";
 // Placeholder until the bundle ID is registered in the Apple developer portal.
 const BUNDLE_ID = "com.charliegerard.rang";
-// Placeholder until the domain is chosen. Empty means no universal links yet.
-const UNIVERSAL_LINK_DOMAIN = "";
+// Universal links and the website. The backend lives at api.<domain>.
+const UNIVERSAL_LINK_DOMAIN = "getrang.com";
 
 // Palette, mirrored in src/theme.ts.
 const OAT = "#F3EBDD";

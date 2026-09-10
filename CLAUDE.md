@@ -127,7 +127,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 - **PocketBase** (decided 2026-09-10, replacing Supabase): one Go binary with SQLite, run on a small server we control. Collections with API rules and hidden fields; Rang's own routes, record hooks and the hourly reminder cron live in `pocketbase/pb_hooks` (JavaScript); the schema is a versioned JS migration. Accounts are created silently on first launch with a synthetic email and a random password kept in the iOS keychain; Sign in with Apple links to that account through PocketBase's OAuth2 code exchange. Photos are protected files served with short-lived tokens.
 - **Expo push service** for notifications. `expo-notifications` for notification categories/action buttons. `expo-linking` for `tel:` and incoming universal links.
 - **One native module** (Expo Modules API, Swift) for CallKit observation and the background task. Keep it as small as possible; everything else stays in JS.
-- **Vercel static site** on the app's domain: privacy policy, support page, `/join/:code` landing page, and `/.well-known/apple-app-site-association` served with a JSON content type and no redirect.
+- **Cloudflare Pages static site** at getrang.com: privacy policy, support page, `/join/:code` landing page, and `/.well-known/apple-app-site-association` served with a JSON content type and no redirect. The backend is at api.getrang.com; the domain and DNS are on Cloudflare.
 - Phone numbers: the E.164 number is stored on the group (members need it to dial) plus a keyed hash used for join matching.
 - No Twilio, no other SMS provider, for v1.
 
@@ -172,7 +172,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 - **Main screen copy:** "No calls yet", "Last call: today", "Last call: yesterday", "Last call: N days ago".
 - **Slideshow:** plain oat background with no photos, a static photo with one, 7 seconds per slide otherwise. Photos come from the library only, no camera.
 - **Serif:** New York, the iOS system serif. Nothing bundled.
-- **Bundle ID and domain:** placeholders until decided, each kept in one config place.
+- **Bundle ID:** `com.charliegerard.rang`. **Domain:** getrang.com, registered on Cloudflare 2026-09-10; the server is api.getrang.com.
 - **Repo layout:** Expo app at the repo root, with `pocketbase/` and `web/` alongside. No monorepo tooling.
 - **Reinstalls:** the account credentials live in the iOS keychain, which survives an uninstall, so reinstalling on the same phone restores the same account without Sign in with Apple. Sign in with Apple is for a new phone. Ghost members can still appear after a device change without Apple; the creator can remove them.
 - **Backend (2026-09-10):** PocketBase, chosen over Supabase for freedom from plan limits and auto-pausing and because the feature set is small enough for one binary. The trade is running a server ourselves. Timezones are handled as a UTC offset the app reports on each launch, so a DST change is off by an hour until the next open.
@@ -187,5 +187,5 @@ Tell me when you reach a step that needs one of these, and what exactly to enter
 - A server for PocketBase (Fly.io or a small VPS with a persistent volume, or PocketHost), the two secrets in its environment, and in its admin UI the Apple OAuth2 provider (client ID = bundle ID, client secret generated from an Apple Services key; it expires every six months)
 - An Apple "Sign in with Apple" key (.p8) from the developer portal, for the PocketBase Apple provider
 - Xcode with the iOS platform installed (Settings > Components), for the simulator and for building to a device
-- Vercel project and the domain
+- Cloudflare: the domain getrang.com (done 2026-09-10), an API token for DNS and Pages, and the Pages project
 - App Store Connect record; later, screenshots, description, and the privacy questionnaire for the listing
