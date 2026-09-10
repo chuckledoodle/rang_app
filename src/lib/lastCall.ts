@@ -1,8 +1,10 @@
 // "Last call" copy. Group-wide, never says who.
+// Kept free of imports so it can be unit tested in Node.
 
 export function lastCallLine(lastCallAt: string | null, now: Date = new Date()): string {
   if (!lastCallAt) return "No calls yet";
-  const days = daysBetween(new Date(lastCallAt), now);
+  // Server dates look like "2026-09-10 13:28:00.000Z".
+  const days = daysBetween(new Date(lastCallAt.replace(" ", "T")), now);
   if (days <= 0) return "Last call: today";
   if (days === 1) return "Last call: yesterday";
   return `Last call: ${days} days ago`;

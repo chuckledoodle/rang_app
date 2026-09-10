@@ -1,21 +1,15 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
-import { updateMembership } from "./data";
-import { supabase } from "./supabase";
-import type { GroupMember } from "./types";
+import { pb } from "./pb";
+import type { Member } from "./types";
 
-// One photo per member per group, stored at photos/<group>/<user>.jpg.
-// Resized on device to ~1500 px on the long edge, JPEG, a few hundred KB.
+// One photo per member per group, a record in the `photos` collection with a
+// protected file. Resized on device to ~1500 px on the long edge, JPEG, a
+// few hundred KB. Files are served with a short-lived token.
 
-const BUCKET = "photos";
 const MAX_EDGE = 1500;
 const TARGET_BYTES = 400 * 1024;
-const SIGNED_URL_SECONDS = 60 * 60;
-
-export function photoPath(groupId: string, userId: string): string {
-  return `${groupId}/${userId}.jpg`;
-}
 
 /** Opens the photo library. Returns null if they picked nothing. */
 export async function pickPhoto(): Promise<ImagePicker.ImagePickerAsset | null> {
@@ -29,62 +23,54 @@ export async function pickPhoto(): Promise<ImagePicker.ImagePickerAsset | null> 
   return result.assets[0];
 }
 
-/** Resizes and compresses to a JPEG under the byte cap. */
-export async function prepareJpeg(asset: ImagePicker.ImagePickerAsset): Promise<ArrayBuffer> {
+/** Resizes and compresses to a JPEG file under the byte cap. Returns its uri. */
+export async function prepareJpeg(asset: ImagePicker.ImagePickerAsset): Promise<string> {
   const context = ImageManipulator.manipulate(asset.uri);
   const landscape = asset.width >= asset.height;
   const edge = landscape ? asset.width : asset.height;
-  if (edge > MAX_EDGE) {
-    context.resize(landscape ? { width: MAX_EDGE } : { height: MAX_EDGE });
-  }
+  if (edge > MAX_EDGE) context.resize(landscape ? { width: MAX_EDGE } : { height: MAX_EDGE });
   const image = await context.renderAsync();
 
   let quality = 0.82;
   for (;;) {
     const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: quality });
-    const bytes = await (await fetch(saved.uri)).arrayBuffer();
-    if (bytes.byteLength <= TARGET_BYTES || quality <= 0.4) return bytes;
+    const size = (await (await fetch(saved.uri)).blob()).size;
+    if (size <= TARGET_BYTES || quality <= 0.4) return saved.uri;
     quality = Math.max(0.4, quality - 0.15);
   }
 }
 
+/** Creates or replaces the member's photo record for a group. */
 export async function uploadPhoto(
   groupId: string,
   userId: string,
-  currentVersion: number,
-  bytes: ArrayBuffer,
-): Promise<number> {
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(photoPath(groupId, userId), bytes, { contentType: "image/jpeg", upsert: true });
-  if (error) throw error;
-  const version = currentVersion + 1;
-  await updateMembership(groupId, userId, { photo_version: version });
-  return version;
+  existingPhotoId: string | null,
+  fileUri: string,
+): Promise<void> {
+  const form = new FormData();
+  form.append("group", groupId);
+  form.append("user", userId);
+  form.append("photo", { uri: fileUri, name: "photo.jpg", type: "image/jpeg" } as unknown as Blob);
+  if (existingPhotoId) await pb.collection("photos").update(existingPhotoId, form);
+  else await pb.collection("photos").create(form);
 }
 
-export async function removePhoto(groupId: string, userId: string): Promise<void> {
-  const { error } = await supabase.storage.from(BUCKET).remove([photoPath(groupId, userId)]);
-  if (error) throw error;
-  await updateMembership(groupId, userId, { photo_version: 0 });
+export async function removePhoto(photoId: string): Promise<void> {
+  await pb.collection("photos").delete(photoId);
 }
 
-export type GroupPhoto = { userId: string; version: number; url: string };
+/** A token that lets this user load protected photo files. */
+export function fetchFileToken(): Promise<string> {
+  return pb.files.getToken();
+}
 
-/** Signed URLs for every member photo in a group, in member order. */
-export async function fetchGroupPhotos(
-  groupId: string,
-  members: GroupMember[],
-): Promise<GroupPhoto[]> {
-  const withPhoto = members.filter((m) => m.photo_version > 0);
-  if (withPhoto.length === 0) return [];
-  const paths = withPhoto.map((m) => photoPath(groupId, m.user_id));
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_SECONDS);
-  if (error) throw error;
-  return withPhoto.flatMap((m, i) => {
-    const url = data[i]?.signedUrl;
-    return url ? [{ userId: m.user_id, version: m.photo_version, url }] : [];
+export type GroupPhoto = { userId: string; cacheKey: string; url: string };
+
+/** URLs for every member photo in a group, in member order. */
+export function groupPhotos(members: Member[], token: string): GroupPhoto[] {
+  return members.flatMap((m) => {
+    if (!m.photo) return [];
+    const url = pb.files.getURL({ collectionName: "photos", id: m.photo.id }, m.photo.filename, { token });
+    return [{ userId: m.id, cacheKey: `${m.id}-${m.photo.filename}`, url }];
   });
 }

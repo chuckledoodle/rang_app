@@ -11,7 +11,8 @@ import { Button, Heading, Screen, Stack } from "@/ui";
 // start flow resumes where it stopped; everyone else sees two choices.
 export default function Index() {
   const router = useRouter();
-  const { ready, groups, onboardedGroupIds, currentGroup, appleLinked } = useApp();
+  const { ready, groups, onboardedGroupIds, currentGroup, profile } = useApp();
+  const appleLinked = profile?.apple_linked ?? false;
   const [applePrompt, setApplePrompt] = useState<boolean | null>(null);
 
   const unfinished = groups.find((g) => !onboardedGroupIds.has(g.id));

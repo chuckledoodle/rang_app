@@ -1,25 +1,21 @@
 import * as AppleAuthentication from "expo-apple-authentication";
-import type { User } from "@supabase/supabase-js";
 
 import { updateProfile } from "./data";
-import { supabase } from "./supabase";
+import { dropCredentials, pb } from "./pb";
 
 // Sign in with Apple exists for one reason: getting back in on a new phone.
-// It links the Apple identity to the anonymous account that already holds
-// everything, so nothing is re-entered.
-
-export function isAppleLinked(user: User | null): boolean {
-  return user?.identities?.some((i) => i.provider === "apple") ?? false;
-}
+// PocketBase links the Apple identity to the account that is signed in when
+// the OAuth2 exchange happens, so nothing is re-entered. If the identity
+// already belongs to an older install, PocketBase signs in as that account
+// instead, restoring it.
 
 export type AppleResult = "linked" | "restored" | "cancelled";
 
-/**
- * Runs the native Apple sheet, then links the identity to the current user.
- * If Apple says this identity already belongs to another account (an earlier
- * install), signs in as that account instead, restoring it.
- */
-export async function continueWithApple(currentDisplayName: string): Promise<AppleResult> {
+// PocketBase requires a redirect URL in the exchange; Apple ignores it for
+// native (bundle-id) clients. Any stable https URL will do.
+const REDIRECT_URL = "https://rang.invalid/apple";
+
+export async function continueWithApple(currentName: string): Promise<AppleResult> {
   let credential: AppleAuthentication.AppleAuthenticationCredential;
   try {
     credential = await AppleAuthentication.signInAsync({
@@ -29,31 +25,30 @@ export async function continueWithApple(currentDisplayName: string): Promise<App
     if ((e as { code?: string }).code === "ERR_REQUEST_CANCELED") return "cancelled";
     throw e;
   }
-  const token = credential.identityToken;
-  if (!token) throw new Error("Apple returned no identity token");
+  const code = credential.authorizationCode;
+  if (!code) throw new Error("Apple returned no authorization code");
 
-  const { data, error } = await supabase.auth.linkIdentity({ provider: "apple", token });
-  if (!error) {
-    await prefillName(data.user?.id ?? null, currentDisplayName, credential.fullName);
-    return "linked";
+  const before = pb.authStore.record?.id ?? null;
+  const auth = await pb.collection("users").authWithOAuth2Code("apple", code, "", REDIRECT_URL);
+  const after = auth.record.id;
+
+  if (before && after !== before) {
+    // An older account owned this Apple identity; we are now signed in as it.
+    await dropCredentials();
+    return "restored";
   }
 
-  // Already linked to another account: sign in as that account instead.
-  const { data: signedIn, error: signInError } = await supabase.auth.signInWithIdToken({
-    provider: "apple",
-    token,
-  });
-  if (signInError || !signedIn.user) throw signInError ?? new Error("Could not sign in with Apple");
-  return "restored";
+  await prefillName(after, currentName, credential.fullName);
+  return "linked";
 }
 
 /** If Apple gave us a name and none is set yet, use it. Otherwise keep theirs. */
 async function prefillName(
-  userId: string | null,
-  currentDisplayName: string,
+  userId: string,
+  currentName: string,
   fullName: AppleAuthentication.AppleAuthenticationFullName | null,
 ): Promise<void> {
-  if (!userId || currentDisplayName.trim().length > 0) return;
+  if (currentName.trim().length > 0) return;
   const name = [fullName?.givenName, fullName?.familyName].filter(Boolean).join(" ").trim();
-  if (name) await updateProfile(userId, { display_name: name }).catch(() => {});
+  if (name) await updateProfile(userId, { name }).catch(() => {});
 }

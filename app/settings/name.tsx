@@ -2,13 +2,14 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { updateProfile } from "@/lib/data";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Button, ErrorText, Field, FormScreen, Heading } from "@/ui";
 
 export default function YourName() {
   const router = useRouter();
   const { userId, profile, refresh } = useApp();
-  const [name, setName] = useState(profile?.display_name ?? "");
+  const [name, setName] = useState(profile?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,11 +18,11 @@ export default function YourName() {
     setBusy(true);
     setError(null);
     try {
-      await updateProfile(userId, { display_name: name.trim() });
+      await updateProfile(userId, { name: name.trim() });
       await refresh();
       router.back();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 
-import { supabase } from "./supabase";
+import { registerDevice } from "./data";
 
 // Registers this device's Expo push token so the reminder job can reach it.
 // Quietly does nothing until notifications are allowed and the project has
@@ -14,9 +14,7 @@ export async function registerPushToken(userId: string): Promise<void> {
     const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
     if (!projectId) return;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-    await supabase
-      .from("devices")
-      .upsert({ expo_push_token: token, user_id: userId }, { onConflict: "expo_push_token" });
+    await registerDevice(userId, token);
   } catch {
     // No token this time; try again next launch.
   }

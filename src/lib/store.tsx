@@ -1,5 +1,4 @@
 import * as SplashScreen from "expo-splash-screen";
-import { AppState } from "react-native";
 import {
   createContext,
   useCallback,
@@ -9,10 +8,13 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { AppState } from "react-native";
 
-import { isAppleLinked } from "./apple";
+import { api } from "./api";
 import { noteLaunch } from "./applePrompt";
-import { fetchMyGroups, fetchProfile, updateProfile } from "./data";
+import { updateProfile } from "./data";
+import { ensureSession } from "./pb";
+import { fetchFileToken } from "./photos";
 import { registerPushToken } from "./push";
 import {
   addOnboardedGroupId,
@@ -20,20 +22,20 @@ import {
   getOnboardedGroupIds,
   setCurrentGroupId,
 } from "./storage";
-import { supabase } from "./supabase";
-import { deviceTimezone } from "./time";
+import { deviceTimezone, deviceUtcOffsetMinutes } from "./time";
 import type { MyGroup, Profile } from "./types";
 
 // App-wide state: who I am, my groups, which one is showing.
-// Loaded once at launch behind the splash screen, refreshed on demand.
+// Loaded once at launch behind the splash screen, refreshed on demand and
+// whenever the app returns to the foreground.
 
 type AppContextValue = {
   ready: boolean;
   userId: string | null;
-  appleLinked: boolean;
   profile: Profile | null;
   groups: MyGroup[];
   currentGroup: MyGroup | null;
+  fileToken: string | null;
   onboardedGroupIds: Set<string>;
   refresh: () => Promise<void>;
   selectGroup: (id: string) => Promise<void>;
@@ -44,49 +46,38 @@ const Context = createContext<AppContextValue | null>(null);
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-async function ensureSession(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  if (data.session) {
-    // A stored session for a user the server has since deleted is worthless.
-    const { error } = await supabase.auth.getUser();
-    if (!error) return data.session.user.id;
-    await supabase.auth.signOut().catch(() => {});
-  }
-  const { data: signed, error } = await supabase.auth.signInAnonymously();
-  if (error || !signed.user) throw error ?? new Error("Could not sign in");
-  return signed.user.id;
-}
-
 export function AppProvider({ children }: PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
-  const [appleLinked, setAppleLinked] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [groups, setGroups] = useState<MyGroup[]>([]);
+  const [fileToken, setFileToken] = useState<string | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [onboardedGroupIds, setOnboarded] = useState<Set<string>>(new Set());
 
-  const load = useCallback(async (uid: string): Promise<number> => {
-    const [p, g, stored, onboarded, session] = await Promise.all([
-      fetchProfile(uid),
-      fetchMyGroups(),
+  const load = useCallback(async (): Promise<number> => {
+    const [me, stored, onboarded] = await Promise.all([
+      api.me(),
       getCurrentGroupId(),
       getOnboardedGroupIds(),
-      supabase.auth.getSession(),
     ]);
-    setAppleLinked(isAppleLinked(session.data.session?.user ?? null));
-    const tz = deviceTimezone();
-    if (p && p.timezone !== tz) {
-      p.timezone = tz;
-      updateProfile(uid, { timezone: tz }).catch(() => {});
-    }
-    setProfile(p);
-    setGroups(g);
+    setUserId(me.user.id);
+    setProfile(me.user);
+    setGroups(me.groups);
     setOnboarded(onboarded);
-    const current = g.find((x) => x.id === stored)?.id ?? g[0]?.id ?? null;
+    const current = me.groups.find((g) => g.id === stored)?.id ?? me.groups[0]?.id ?? null;
     setCurrentId(current);
     if (current !== stored) await setCurrentGroupId(current);
-    return g.length;
+
+    // Keep the device's clock offset current for reminder delivery.
+    const offset = deviceUtcOffsetMinutes();
+    if (me.user.utc_offset_minutes !== offset) {
+      updateProfile(me.user.id, { utc_offset_minutes: offset, timezone: deviceTimezone() }).catch(() => {});
+    }
+    if (me.groups.some((g) => g.members.some((m) => m.photo))) {
+      fetchFileToken().then(setFileToken).catch(() => {});
+    }
+    return me.groups.length;
   }, []);
 
   useEffect(() => {
@@ -96,7 +87,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         const uid = await ensureSession();
         if (cancelled) return;
         setUserId(uid);
-        const groupCount = await load(uid);
+        const groupCount = await load();
         if (groupCount > 0) await noteLaunch();
         registerPushToken(uid).catch(() => {});
       } catch (e) {
@@ -117,17 +108,17 @@ export function AppProvider({ children }: PropsWithChildren) {
   const refresh = useCallback(async () => {
     const uid = await ensureSession();
     if (uid !== userId) setUserId(uid);
-    await load(uid);
+    await load();
   }, [userId, load]);
 
   // Coming back to the foreground: pick up calls other members recorded.
   useEffect(() => {
-    if (!ready || !userId) return;
+    if (!ready) return;
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") refresh().catch(() => {});
     });
     return () => sub.remove();
-  }, [ready, userId, refresh]);
+  }, [ready, refresh]);
 
   const selectGroup = useCallback(async (id: string) => {
     setCurrentId(id);
@@ -148,16 +139,16 @@ export function AppProvider({ children }: PropsWithChildren) {
     () => ({
       ready,
       userId,
-      appleLinked,
       profile,
       groups,
       currentGroup: groups.find((g) => g.id === currentId) ?? null,
+      fileToken,
       onboardedGroupIds,
       refresh,
       selectGroup,
       finishOnboarding,
     }),
-    [ready, userId, appleLinked, profile, groups, currentId, onboardedGroupIds, refresh, selectGroup, finishOnboarding],
+    [ready, userId, profile, groups, currentId, fileToken, onboardedGroupIds, refresh, selectGroup, finishOnboarding],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 
 import { PhoneField } from "@/components/PhoneField";
-import { ApiError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { errorMessage, errorStatus } from "@/lib/pb";
 import { defaultCountry, toE164, type Country } from "@/lib/phone";
 import { useApp } from "@/lib/store";
 import { Button, ErrorText, Field, FormScreen, Heading } from "@/ui";
@@ -34,7 +35,7 @@ export default function Join() {
       await refresh();
       router.replace({ pathname: "/onboarding/name", params: { group: group_id } });
     } catch (e) {
-      setError(e instanceof ApiError && e.status !== 0 ? MISMATCH : (e as Error).message);
+      setError(errorStatus(e) >= 400 ? MISMATCH : errorMessage(e));
     } finally {
       setBusy(false);
     }

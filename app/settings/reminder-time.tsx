@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useColorScheme } from "react-native";
 
 import { updateProfile } from "@/lib/data";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { parseTime, toTimeString } from "@/lib/time";
 import { useTheme } from "@/theme";
@@ -15,7 +16,7 @@ export default function ReminderTime() {
   const theme = useTheme();
   const scheme = useColorScheme();
   const { userId, profile, refresh } = useApp();
-  const initial = parseTime(profile?.reminder_time ?? "18:00:00");
+  const initial = parseTime(profile?.reminder_time ?? "18:00");
   const [date, setDate] = useState(() => {
     const d = new Date();
     d.setHours(initial.hour, initial.minute, 0, 0);
@@ -33,7 +34,7 @@ export default function ReminderTime() {
       await refresh();
       router.back();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

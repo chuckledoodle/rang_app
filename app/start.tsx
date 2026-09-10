@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PhoneField } from "@/components/PhoneField";
 import { api } from "@/lib/api";
 import { defaultCountry, toE164, type Country } from "@/lib/phone";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Button, ErrorText, Field, FormScreen, Heading } from "@/ui";
 
@@ -30,7 +31,7 @@ export default function Start() {
       await refresh();
       router.replace({ pathname: "/onboarding/name", params: { group: group_id, created: "1" } });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

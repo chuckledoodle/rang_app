@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PhoneField } from "@/components/PhoneField";
 import { api } from "@/lib/api";
 import { fromE164, toE164 } from "@/lib/phone";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Body, Button, ErrorText, FormScreen, Heading } from "@/ui";
 
@@ -27,7 +28,7 @@ export default function GroupPhone() {
       await refresh();
       router.back();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

@@ -3,8 +3,6 @@ node_modules/
 .env
 .env.*
 !.env.example
-supabase/.temp/
-supabase/functions/.env
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 # dependencies
 # Expo
@@ -35,3 +33,5 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+pocketbase/bin/
+pocketbase/pb_data/

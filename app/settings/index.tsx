@@ -3,8 +3,8 @@ import { ActionSheetIOS, Alert, ScrollView, StyleSheet } from "react-native";
 
 import { Row, Section } from "@/components/Row";
 import { api } from "@/lib/api";
+import { forgetSession } from "@/lib/pb";
 import { useApp } from "@/lib/store";
-import { supabase } from "@/lib/supabase";
 import { formatTime } from "@/lib/time";
 import { spacing } from "@/theme";
 import { BackLink, Heading, Screen } from "@/ui";
@@ -13,7 +13,8 @@ import { BackLink, Heading, Screen } from "@/ui";
 // Creator-only rows appear for the creator and are never labeled as such.
 export default function Settings() {
   const router = useRouter();
-  const { groups, currentGroup, profile, appleLinked, selectGroup, refresh } = useApp();
+  const { groups, currentGroup, profile, selectGroup, refresh } = useApp();
+  const appleLinked = profile?.apple_linked ?? false;
 
   const group = currentGroup;
 
@@ -54,7 +55,7 @@ export default function Settings() {
           style: "destructive",
           onPress: async () => {
             await api.deleteAccount();
-            await supabase.auth.signOut();
+            await forgetSession();
             await refresh();
             router.replace("/");
           },
@@ -104,7 +105,7 @@ export default function Settings() {
         ) : null}
 
         <Section title="You">
-          <Row label="Your name" value={profile?.display_name} onPress={() => router.push("/settings/name")} />
+          <Row label="Your name" value={profile?.name} onPress={() => router.push("/settings/name")} />
           <Row
             label="Reminder time"
             value={profile ? formatTime(profile.reminder_time) : undefined}

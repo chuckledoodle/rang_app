@@ -44,17 +44,22 @@ before writing the native module. Kept here so the reasoning survives.
   but it has not been tested on a device yet. If it proves flaky, the fallback
   is to check `getLastNotificationResponseAsync` on the next real open.
 
-## Sign in with Apple linking
+## Sign in with Apple linking (PocketBase)
 
-- supabase-js 2.116 has `auth.linkIdentity({ provider: "apple", token })`, an
-  overload that takes a native ID token and posts to the token endpoint with
-  `link_identity: true`. It links the Apple identity to the currently signed in
-  anonymous user; nothing is re-entered. Requires "Enable Manual Linking" in
-  the project's auth settings (`enable_manual_linking` locally).
-- If the Apple identity is already linked to another user (a reinstall that
-  signed in with Apple before), linking fails. In that case the app signs in
-  with the ID token instead, which restores the old account. The abandoned
-  anonymous user is a ghost member at worst, which the creator can remove.
+- PocketBase's OAuth2 handler (`apis/record_auth_with_oauth2.go`) resolves an
+  identity in this order: an existing external-auth link → the currently
+  authenticated record of the same collection → a record with the same
+  email → a new record. So calling `authWithOAuth2Code("apple", …)` while the
+  silent account is signed in links Apple to it; an identity already linked to
+  an older install signs in as that older account, restoring it. Nothing is
+  re-entered either way.
+- The native Apple sheet returns an authorization code; PocketBase exchanges
+  it with Apple using the bundle ID as client ID and a client secret JWT
+  generated from an Apple Services key. Whether Apple accepts the exchange
+  with PocketBase's redirect URL parameter for a native client is the one
+  thing that still needs a device test with real credentials.
+- PocketBase has no anonymous accounts. First launch creates a user with a
+  synthetic email and a random password, both kept in the iOS keychain.
 
 ## Nothing here needs an App Store review exception
 

@@ -1,9 +1,10 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { fetchGroupPhotos, pickPhoto, prepareJpeg, removePhoto, uploadPhoto } from "@/lib/photos";
+import { groupPhotos, pickPhoto, prepareJpeg, removePhoto, uploadPhoto } from "@/lib/photos";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { radius, spacing, useTheme } from "@/theme";
 import { Body, Button, ErrorText, FormScreen, Heading } from "@/ui";
@@ -12,24 +13,14 @@ import { Body, Button, ErrorText, FormScreen, Heading } from "@/ui";
 export default function Photo() {
   const router = useRouter();
   const theme = useTheme();
-  const { userId, currentGroup, refresh } = useApp();
-  const [url, setUrl] = useState<string | null>(null);
+  const { userId, currentGroup, fileToken, refresh } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const groupId = currentGroup?.id;
-  const version = currentGroup?.photo_version ?? 0;
-  const hasPhoto = version > 0;
-
-  useEffect(() => {
-    if (!groupId || !userId || !hasPhoto) {
-      setUrl(null);
-      return;
-    }
-    fetchGroupPhotos(groupId, [{ user_id: userId, display_name: "", photo_version: version }])
-      .then((p) => setUrl(p[0]?.url ?? null))
-      .catch(() => setUrl(null));
-  }, [groupId, userId, hasPhoto, version]);
+  const me = currentGroup?.members.find((m) => m.id === userId) ?? null;
+  const hasPhoto = !!me?.photo;
+  const mine = me && fileToken ? groupPhotos([me], fileToken)[0] ?? null : null;
 
   async function choose() {
     if (!groupId || !userId) return;
@@ -38,25 +29,25 @@ export default function Photo() {
       const asset = await pickPhoto();
       if (!asset) return;
       setBusy(true);
-      const bytes = await prepareJpeg(asset);
-      await uploadPhoto(groupId, userId, version, bytes);
+      const uri = await prepareJpeg(asset);
+      await uploadPhoto(groupId, userId, me?.photo?.id ?? null, uri);
       await refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   }
 
   async function remove() {
-    if (!groupId || !userId) return;
+    if (!me?.photo) return;
     setBusy(true);
     setError(null);
     try {
-      await removePhoto(groupId, userId);
+      await removePhoto(me.photo.id);
       await refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -76,9 +67,9 @@ export default function Photo() {
       <Body muted>Shown to everyone in {currentGroup?.name ?? "the group"}'s group, as the background.</Body>
       <ErrorText>{error}</ErrorText>
       <View style={[styles.frame, { backgroundColor: theme.surface }]}>
-        {url ? (
+        {mine ? (
           <Image
-            source={{ uri: url, cacheKey: `${userId}-${version}` }}
+            source={{ uri: mine.url, cacheKey: mine.cacheKey }}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={300}

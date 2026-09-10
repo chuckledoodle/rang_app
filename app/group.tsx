@@ -1,18 +1,12 @@
-import { Redirect, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Redirect, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Backdrop } from "@/components/Backdrop";
+import { api } from "@/lib/api";
 import { useCallPrompt } from "@/lib/callPrompt";
-import {
-  fetchGroupMembers,
-  fetchInviteCode,
-  markCreatorNoticeSeen,
-  markInviteCodeSeen,
-  recordCall,
-} from "@/lib/data";
 import { lastCallLine } from "@/lib/lastCall";
-import { fetchGroupPhotos, type GroupPhoto } from "@/lib/photos";
+import { groupPhotos } from "@/lib/photos";
 import { useApp } from "@/lib/store";
 import { fonts, radius, spacing, useTheme } from "@/theme";
 import { Body, Button, Screen, Serif } from "@/ui";
@@ -22,10 +16,9 @@ import { Body, Button, Screen, Serif } from "@/ui";
 export default function Group() {
   const router = useRouter();
   const theme = useTheme();
-  const { ready, currentGroup, refresh } = useApp();
+  const { ready, currentGroup, fileToken, refresh } = useApp();
   const { dial, showPrompt, dismissPrompt } = useCallPrompt(currentGroup);
   const [saving, setSaving] = useState(false);
-  const [photos, setPhotos] = useState<GroupPhoto[]>([]);
   const [notice, setNotice] = useState<{ text: string; ack: () => Promise<void> } | null>(null);
 
   const groupId = currentGroup?.id;
@@ -33,19 +26,10 @@ export default function Group() {
   const isCreator = currentGroup?.is_creator ?? false;
   const creatorNoticePending = currentGroup?.creator_notice_pending ?? false;
 
-  // Photos: refetch whenever the screen is focused (a photo may have changed).
-  useFocusEffect(
-    useCallback(() => {
-      if (!groupId) return;
-      let cancelled = false;
-      fetchGroupMembers(groupId)
-        .then((members) => fetchGroupPhotos(groupId, members))
-        .then((p) => !cancelled && setPhotos(p))
-        .catch(() => {});
-      return () => {
-        cancelled = true;
-      };
-    }, [groupId]),
+  const members = currentGroup?.members;
+  const photos = useMemo(
+    () => (members && fileToken ? groupPhotos(members, fileToken) : []),
+    [members, fileToken],
   );
 
   // Creator notices: the role passed to them, or the code was rotated.
@@ -58,18 +42,21 @@ export default function Group() {
       setNotice({
         text: `The invite code for ${groupName} is now yours. It's in settings.`,
         ack: async () => {
-          await markCreatorNoticeSeen(groupId);
+          await api.markCreatorNoticeSeen(groupId);
           await refresh();
         },
       });
       return;
     }
-    fetchInviteCode(groupId)
+    api
+      .inviteCode(groupId)
       .then((r) => {
-        if (r?.rotated) {
+        if (r.rotated) {
           setNotice({
             text: `Here's a new invite code for ${groupName}: ${r.invite_code}`,
-            ack: () => markInviteCodeSeen(groupId),
+            ack: async () => {
+              await api.markInviteCodeSeen(groupId);
+            },
           });
         }
       })
@@ -86,7 +73,7 @@ export default function Group() {
   async function confirmCall() {
     setSaving(true);
     try {
-      await recordCall(group.id);
+      await api.recordCall(group.id);
       await refresh();
     } catch {
       // Offline. The button stays; they can try again.

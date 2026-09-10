@@ -4,7 +4,7 @@ An iOS app that helps families call an elderly loved one more regularly. See `CL
 
 ## Layout
 
-- `supabase/` — Postgres schema, row-level security, Edge Functions, pgTAP tests
+- `pocketbase/` — the backend: schema migration, API routes, record hooks, the reminder cron (`pb_hooks`), and a local serve script
 - `modules/call-observer/` — the one native module (Swift): notices whether an outgoing call began
 - `docs/platform-notes.md` — what was verified against Apple's docs and why the design is what it is
 - `scripts/` — local test scripts
@@ -13,22 +13,26 @@ An iOS app that helps families call an elderly loved one more regularly. See `CL
 
 ## Backend, locally
 
-Needs Docker and the Supabase CLI.
+The backend is PocketBase, one binary. Download the macOS build once:
 
 ```sh
-cp supabase/functions/.env.example supabase/functions/.env   # once
-supabase start          # Postgres, auth, storage, Edge Functions
-supabase test db        # pgTAP tests for the privacy rules
-node scripts/test-backend.mjs   # end-to-end test of the Edge Functions
-supabase db reset       # reapply migrations from scratch
+mkdir -p pocketbase/bin && cd pocketbase/bin && \
+  curl -sL https://github.com/pocketbase/pocketbase/releases/download/v0.40.3/pocketbase_0.40.3_darwin_arm64.zip -o pb.zip && \
+  unzip -o pb.zip && rm pb.zip && cd ../..
+cp pocketbase/.env.example pocketbase/.env      # once
+./pocketbase/bin/pocketbase superuser upsert admin@rang.local <password> --dir pocketbase/pb_data --migrationsDir pocketbase/pb_migrations
+npm run backend            # serves on http://127.0.0.1:8090 (admin UI at /_/)
+npm run test:backend       # end-to-end test of the API, against the running server
 ```
+
+Migrations apply on start; hooks reload on save.
 
 ## App, locally
 
 Needs Xcode with an iOS simulator runtime installed (Xcode > Settings > Components).
 
 ```sh
-cp .env.example .env   # once; points the app at the local Supabase stack
+cp .env.example .env   # once; points the app at the local PocketBase server
 npm install
 npm test               # type check plus unit tests
 npx expo run:ios       # builds the dev client and opens the simulator
@@ -38,20 +42,18 @@ The app uses a native module later on, so Expo Go will not work; always use the 
 
 ## Reminders
 
-Hourly `pg_cron` job → `pg_net` → the `send-reminders` Edge Function → Expo push.
-Who is due is decided by `due_reminders()` in the reminders migration; the
-rules are tested in `supabase/tests/reminders.test.sql`.
+A cron inside PocketBase runs every hour (`pocketbase/pb_hooks/rang_events.pb.js`)
+and sends through Expo push. Who is due is decided by `isDue` in
+`pocketbase/pb_hooks/rang_lib.js`, unit-tested in `scripts/unit/reminders.test.mjs`.
+`POST /api/rang/reminders/run` with the job secret runs it on demand.
 
-On the hosted project, after `supabase db push`, create the two Vault secrets
-once (the migration's cron job reads them):
+## Deploying the backend
 
-```sql
-select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-reminders', 'reminder_job_url');
-select vault.create_secret('<long random string>', 'reminder_job_secret');
-```
-
-and set the same string as the function secret:
-
-```sh
-supabase secrets set REMINDER_JOB_SECRET=<long random string> PHONE_HASH_SECRET=<another long random string>
-```
+1. Run PocketBase on a small server with a persistent volume (Fly.io, a VPS, or PocketHost),
+   with `pb_migrations/` and `pb_hooks/` from this repo and these environment variables:
+   `RANG_PHONE_HASH_SECRET`, `RANG_JOB_SECRET` (long random strings).
+2. In the admin UI, under the `users` collection's OAuth2 settings, add **Apple** with the
+   bundle ID as client ID and a client secret generated from the Apple Services key.
+   The secret expires every six months.
+3. Back up `pb_data` nightly (Litestream or a plain copy to object storage).
+4. Point the app at it: `EXPO_PUBLIC_POCKETBASE_URL` in the EAS build profile.

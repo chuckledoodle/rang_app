@@ -5,6 +5,7 @@ import { StyleSheet, View, useColorScheme } from "react-native";
 
 import { continueWithApple } from "@/lib/apple";
 import { noteDismissed, noteDone } from "@/lib/applePrompt";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { radius, spacing } from "@/theme";
 import { Body, Button, ErrorText, Screen } from "@/ui";
@@ -21,7 +22,7 @@ export default function ApplePrompt() {
     setBusy(true);
     setError(null);
     try {
-      const result = await continueWithApple(profile?.display_name ?? "");
+      const result = await continueWithApple(profile?.name ?? "");
       if (result === "cancelled") {
         await noteDismissed();
       } else {
@@ -30,7 +31,7 @@ export default function ApplePrompt() {
       }
       router.replace("/group");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

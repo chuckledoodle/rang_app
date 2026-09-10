@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Share, StyleSheet, Text } from "react-native";
 
-import { fetchInviteCode } from "@/lib/data";
+import { api } from "@/lib/api";
 import { inviteMessage } from "@/lib/invite";
 import { useApp } from "@/lib/store";
 import { spacing, useTheme } from "@/theme";
@@ -19,8 +19,9 @@ export default function Invite() {
   const groupName = groups.find((g) => g.id === group)?.name ?? "";
 
   useEffect(() => {
-    fetchInviteCode(group)
-      .then((r) => setCode(r?.invite_code ?? null))
+    api
+      .inviteCode(group)
+      .then((r) => setCode(r.invite_code))
       .catch(() => setCode(null));
   }, [group]);
 

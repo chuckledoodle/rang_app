@@ -1,44 +1,32 @@
-import { FunctionsHttpError } from "@supabase/supabase-js";
+import { pb } from "./pb";
+import type { Me } from "./types";
 
-import { supabase } from "./supabase";
+// Rang's own routes (pocketbase/pb_hooks/rang_api.pb.js). Every write that
+// touches groups, memberships or calls goes through here.
 
-// Edge Function calls. Every write that touches groups or memberships goes
-// through here; the client never writes those tables directly.
-
-export class ApiError extends Error {
-  constructor(message: string, public status: number) {
-    super(message);
-  }
-}
-
-export const OFFLINE_MESSAGE = "Couldn't reach the server. Check your connection.";
-
-async function call<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.functions.invoke<T>(name, { body });
-  if (error) {
-    if (error instanceof FunctionsHttpError) {
-      let message = "Something went wrong";
-      try {
-        const json = await error.context.json();
-        if (typeof json?.error === "string") message = json.error;
-      } catch {
-        // keep the generic message
-      }
-      throw new ApiError(message, error.context.status);
-    }
-    throw new ApiError(OFFLINE_MESSAGE, 0);
-  }
-  return data as T;
+function send<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
+  return pb.send<T>(path, { method, body });
 }
 
 export const api = {
+  me: () => send<Me>("/api/rang/me", "GET"),
   createGroup: (name: string, phone: string) =>
-    call<{ group_id: string; invite_code: string }>("create-group", { name, phone }),
+    send<{ group_id: string; invite_code: string }>("/api/rang/groups", "POST", { name, phone }),
   joinGroup: (phone: string, code: string) =>
-    call<{ group_id: string }>("join-group", { phone, code }),
+    send<{ group_id: string }>("/api/rang/join", "POST", { phone, code }),
   leaveGroup: (groupId: string, userId?: string) =>
-    call<{ ok: true }>("leave-group", { group_id: groupId, user_id: userId }),
+    send<{ ok: true }>("/api/rang/leave", "POST", { group_id: groupId, user_id: userId }),
   updateGroup: (groupId: string, patch: { name?: string; phone?: string }) =>
-    call<{ ok: true }>("update-group", { group_id: groupId, ...patch }),
-  deleteAccount: () => call<{ ok: true }>("delete-account"),
+    send<{ ok: true }>(`/api/rang/groups/${groupId}`, "PATCH", patch),
+  deleteAccount: () => send<{ ok: true }>("/api/rang/account", "DELETE"),
+  recordCall: (groupId: string) =>
+    send<{ called_at: string }>("/api/rang/calls", "POST", { group_id: groupId }),
+  inviteCode: (groupId: string) =>
+    send<{ invite_code: string; rotated: boolean }>(`/api/rang/groups/${groupId}/invite`, "GET"),
+  markInviteCodeSeen: (groupId: string) =>
+    send<{ ok: true }>(`/api/rang/groups/${groupId}/invite/seen`, "POST"),
+  regenerateInviteCode: (groupId: string) =>
+    send<{ invite_code: string }>(`/api/rang/groups/${groupId}/invite/regenerate`, "POST"),
+  markCreatorNoticeSeen: (groupId: string) =>
+    send<{ ok: true }>(`/api/rang/groups/${groupId}/creator-notice-seen`, "POST"),
 };

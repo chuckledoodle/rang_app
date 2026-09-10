@@ -33,9 +33,10 @@ What to enter, and what to say to review. Fill in once the accounts exist.
 > Rang helps a family call an elderly relative more regularly. The relative
 > never uses the app; family members join a shared group for her.
 >
-> There is no login screen. The app creates an anonymous account on first
-> launch; Sign in with Apple is offered afterwards purely to recover the
-> account on a new phone. Account deletion is in Settings.
+> There is no login screen. The app creates an account silently on first
+> launch with credentials it keeps in the keychain; Sign in with Apple is
+> offered afterwards purely to recover the account on a new phone. Account
+> deletion is in Settings.
 >
 > CallKit is used only to observe whether an outgoing call started after the
 > user taps the call button, so we can time a "Did you get to talk to her?"

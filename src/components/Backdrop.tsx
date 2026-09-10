@@ -26,7 +26,7 @@ export function Backdrop({ photos }: { photos: GroupPhoto[] }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Image
-        source={{ uri: photo.url, cacheKey: `${photo.userId}-${photo.version}` }}
+        source={{ uri: photo.url, cacheKey: photo.cacheKey }}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         transition={{ duration: FADE_MS, effect: "cross-dissolve" }}

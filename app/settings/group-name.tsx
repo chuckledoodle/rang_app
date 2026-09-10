@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Button, ErrorText, Field, FormScreen, Heading } from "@/ui";
 
@@ -21,7 +22,7 @@ export default function GroupName() {
       await refresh();
       router.back();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

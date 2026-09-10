@@ -39,7 +39,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 
 ### Sign-in / identity
 
-- On first launch, silently create an anonymous Supabase user. No UI for this.
+- On first launch, silently create an account for the user (no email, password, or phone of theirs; random credentials kept in the keychain). No UI for this.
 - Join flow: phone number + code → name field ("What should the family call you?") → cadence screen → notification permission → into the group.
 - Start flow: group name + phone number → creator gets an invite code and a shareable link. The invite code should be available for the duration of the group, only to the creator.
 - Invite links: `https://<domain>/join/<CODE>`. Code only. Never put the phone number in the URL.
@@ -124,11 +124,11 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 ## Tech stack
 
 - **React Native with Expo** (managed workflow). EAS Build for TestFlight. Set `ios.associatedDomains` in `app.json` for universal links.
-- **Supabase**: anonymous auth with Sign in with Apple linking; Postgres; Storage for photos with row-level security scoped to group membership; `pg_cron` + Edge Function for the hourly reminder check.
+- **PocketBase** (decided 2026-09-10, replacing Supabase): one Go binary with SQLite, run on a small server we control. Collections with API rules and hidden fields; Rang's own routes, record hooks and the hourly reminder cron live in `pocketbase/pb_hooks` (JavaScript); the schema is a versioned JS migration. Accounts are created silently on first launch with a synthetic email and a random password kept in the iOS keychain; Sign in with Apple links to that account through PocketBase's OAuth2 code exchange. Photos are protected files served with short-lived tokens.
 - **Expo push service** for notifications. `expo-notifications` for notification categories/action buttons. `expo-linking` for `tel:` and incoming universal links.
 - **One native module** (Expo Modules API, Swift) for CallKit observation and the background task. Keep it as small as possible; everything else stays in JS.
 - **Vercel static site** on the app's domain: privacy policy, support page, `/join/:code` landing page, and `/.well-known/apple-app-site-association` served with a JSON content type and no redirect.
-- Phone numbers stored hashed (normalized to E.164 before hashing). Only ever matched, never displayed.
+- Phone numbers: the E.164 number is stored on the group (members need it to dial) plus a keyed hash used for join matching.
 - No Twilio, no other SMS provider, for v1.
 
 ## Non-goals for v1
@@ -173,7 +173,8 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 - **Slideshow:** plain oat background with no photos, a static photo with one, 7 seconds per slide otherwise. Photos come from the library only, no camera.
 - **Serif:** New York, the iOS system serif. Nothing bundled.
 - **Bundle ID and domain:** placeholders until decided, each kept in one config place.
-- **Repo layout:** Expo app at the repo root, with `supabase/` and `web/` alongside. No monorepo tooling.
+- **Repo layout:** Expo app at the repo root, with `pocketbase/` and `web/` alongside. No monorepo tooling.
+- **Backend (2026-09-10):** PocketBase, chosen over Supabase for freedom from plan limits and auto-pausing and because the feature set is small enough for one binary. The trade is running a server ourselves. Timezones are handled as a UTC offset the app reports on each launch, so a DST change is off by an hour until the next open.
 
 ## Things I have to do outside the code
 
@@ -182,7 +183,8 @@ Tell me when you reach a step that needs one of these, and what exactly to enter
 - Apple Developer Program membership; bundle ID `com.<myname>.rang`; enable the Sign in with Apple and Push Notifications capabilities on it
 - APNs key from the Apple developer portal (for Expo push)
 - EAS project (`eas init`) so the app can mint Expo push tokens; its project id goes in `app.config.ts` under `extra.eas.projectId`
-- Supabase project, with Sign in with Apple configured as an auth provider (bundle ID as a client ID; manual linking enabled) and anonymous sign-ins enabled; then `supabase db push`, `supabase functions deploy`, the two function secrets, and the two Vault secrets for the reminder job (see README)
+- A server for PocketBase (Fly.io or a small VPS with a persistent volume, or PocketHost), the two secrets in its environment, and in its admin UI the Apple OAuth2 provider (client ID = bundle ID, client secret generated from an Apple Services key; it expires every six months)
+- An Apple "Sign in with Apple" key (.p8) from the developer portal, for the PocketBase Apple provider
 - Xcode with the iOS platform installed (Settings > Components), for the simulator and for building to a device
 - Vercel project and the domain
 - App Store Connect record; later, screenshots, description, and the privacy questionnaire for the listing

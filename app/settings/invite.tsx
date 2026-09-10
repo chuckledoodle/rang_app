@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Share, StyleSheet, Text } from "react-native";
 
-import { fetchInviteCode, markInviteCodeSeen, regenerateInviteCode } from "@/lib/data";
+import { api } from "@/lib/api";
 import { inviteMessage } from "@/lib/invite";
 import { useApp } from "@/lib/store";
 import { spacing, useTheme } from "@/theme";
@@ -20,10 +20,11 @@ export default function InviteSettings() {
 
   useEffect(() => {
     if (!groupId) return;
-    fetchInviteCode(groupId)
+    api
+      .inviteCode(groupId)
       .then((r) => {
-        setCode(r?.invite_code ?? null);
-        if (r?.rotated) markInviteCodeSeen(groupId).catch(() => {});
+        setCode(r.invite_code);
+        if (r.rotated) api.markInviteCodeSeen(groupId).catch(() => {});
       })
       .catch(() => setCode(null));
   }, [groupId]);
@@ -41,7 +42,7 @@ export default function InviteSettings() {
         text: "New code",
         onPress: async () => {
           try {
-            setCode(await regenerateInviteCode(groupId));
+            setCode((await api.regenerateInviteCode(groupId)).invite_code);
           } catch {
             // Leave the old code showing.
           }

@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 
 import { updateProfile } from "@/lib/data";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Button, ErrorText, Field, FormScreen, Heading } from "@/ui";
 
@@ -18,18 +19,18 @@ export default function Name() {
 
   const next = { pathname: "/onboarding/cadence", params: { group, created } } as const;
 
-  if (profile && profile.display_name.trim().length > 0) return <Redirect href={next} />;
+  if (profile && profile.name.trim().length > 0) return <Redirect href={next} />;
 
   async function submit() {
     if (!userId) return;
     setBusy(true);
     setError(null);
     try {
-      await updateProfile(userId, { display_name: name.trim() });
+      await updateProfile(userId, { name: name.trim() });
       await refresh();
       router.replace(next);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

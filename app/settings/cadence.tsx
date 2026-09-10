@@ -2,28 +2,29 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { CadenceStepper } from "@/components/CadenceStepper";
-import { updateMembership } from "@/lib/data";
+import { setCadence } from "@/lib/data";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Body, Button, ErrorText, FormScreen } from "@/ui";
 
 // Cadence for this group. "Off" lives here and only here.
 export default function CadenceSettings() {
   const router = useRouter();
-  const { userId, currentGroup, refresh } = useApp();
+  const { currentGroup, refresh } = useApp();
   const [days, setDays] = useState<number | null>(currentGroup?.cadence_days ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!userId || !currentGroup) return;
+    if (!currentGroup) return;
     setBusy(true);
     setError(null);
     try {
-      await updateMembership(currentGroup.id, userId, { cadence_days: days });
+      await setCadence(currentGroup.membership_id, days);
       await refresh();
       router.back();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

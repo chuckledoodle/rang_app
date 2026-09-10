@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 
 import { CadenceStepper } from "@/components/CadenceStepper";
-import { updateMembership } from "@/lib/data";
+import { setCadence } from "@/lib/data";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { Body, Button, ErrorText, FormScreen } from "@/ui";
 
@@ -11,21 +12,22 @@ import { Body, Button, ErrorText, FormScreen } from "@/ui";
 export default function Cadence() {
   const router = useRouter();
   const { group, created } = useLocalSearchParams<{ group: string; created?: string }>();
-  const { userId } = useApp();
+  const { groups } = useApp();
 
   const [days, setDays] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (!userId || days === null) return;
+    const membershipId = groups.find((g) => g.id === group)?.membership_id;
+    if (!membershipId || days === null) return;
     setBusy(true);
     setError(null);
     try {
-      await updateMembership(group, userId, { cadence_days: days });
+      await setCadence(membershipId, days);
       router.replace({ pathname: "/onboarding/notifications", params: { group, created } });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

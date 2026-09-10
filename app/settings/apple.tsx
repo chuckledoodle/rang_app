@@ -5,6 +5,7 @@ import { StyleSheet, useColorScheme } from "react-native";
 
 import { continueWithApple } from "@/lib/apple";
 import { noteDone } from "@/lib/applePrompt";
+import { errorMessage } from "@/lib/pb";
 import { useApp } from "@/lib/store";
 import { radius } from "@/theme";
 import { Body, ErrorText, FormScreen, Heading } from "@/ui";
@@ -22,14 +23,14 @@ export default function AppleSettings() {
     setBusy(true);
     setError(null);
     try {
-      const result = await continueWithApple(profile?.display_name ?? "");
+      const result = await continueWithApple(profile?.name ?? "");
       if (result !== "cancelled") {
         await noteDone();
         await refresh();
         router.back();
       }
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

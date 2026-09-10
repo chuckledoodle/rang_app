@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 
 import { CallObserver } from "../../modules/call-observer";
-import { recordCall } from "./data";
+import { api } from "./api";
 
 // Timing the "Did you get to talk to X?" question.
 //
@@ -99,7 +99,7 @@ export async function handleResponse(response: Notifications.NotificationRespons
   const groupId = typeof data?.groupId === "string" ? data.groupId : null;
   await clearPending();
   if (response.actionIdentifier === ACTION_YES && groupId) {
-    await recordCall(groupId).catch(() => {});
+    await api.recordCall(groupId).catch(() => {});
   }
   // No answer, or the notification itself tapped: nothing is stored.
 }
