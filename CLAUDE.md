@@ -174,6 +174,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 - **Serif:** New York, the iOS system serif. Nothing bundled.
 - **Bundle ID and domain:** placeholders until decided, each kept in one config place.
 - **Repo layout:** Expo app at the repo root, with `pocketbase/` and `web/` alongside. No monorepo tooling.
+- **Reinstalls:** the account credentials live in the iOS keychain, which survives an uninstall, so reinstalling on the same phone restores the same account without Sign in with Apple. Sign in with Apple is for a new phone. Ghost members can still appear after a device change without Apple; the creator can remove them.
 - **Backend (2026-09-10):** PocketBase, chosen over Supabase for freedom from plan limits and auto-pausing and because the feature set is small enough for one binary. The trade is running a server ourselves. Timezones are handled as a UTC offset the app reports on each launch, so a DST change is off by an hour until the next open.
 
 ## Things I have to do outside the code
