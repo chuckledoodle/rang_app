@@ -94,7 +94,7 @@ check("invite code is 6 digits", /^[0-9]{6}$/.test(code ?? ""), String(code));
   const ok = await call(bob, "POST", "/api/rang/join", { phone: "+1 555 555 0199", code });
   check("join with the right number and code succeeds", ok.status === 200 && ok.body.group_id === groupId, JSON.stringify(ok.body));
   const again = await call(bob, "POST", "/api/rang/join", { phone: PHONE, code });
-  check("joining again is a no-op success", again.status === 200 && again.body.group_id === groupId, JSON.stringify(again.body));
+  check("joining again says so", again.status === 409 && again.body.message === "You're already in that group.", JSON.stringify(again.body));
 }
 
 // What Bob sees

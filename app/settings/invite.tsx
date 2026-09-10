@@ -1,17 +1,16 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Share, StyleSheet, Text } from "react-native";
+import { Alert, Share } from "react-native";
 
 import { api } from "@/lib/api";
+import { InviteCode } from "@/components/InviteCode";
 import { inviteMessage } from "@/lib/invite";
 import { useApp } from "@/lib/store";
-import { spacing, useTheme } from "@/theme";
 import { Body, Button, FormScreen, Heading } from "@/ui";
 
 // Creator only. The code lasts for the life of the group unless replaced.
 export default function InviteSettings() {
   const router = useRouter();
-  const theme = useTheme();
   const { currentGroup } = useApp();
   const [code, setCode] = useState<string | null>(null);
 
@@ -62,18 +61,9 @@ export default function InviteSettings() {
       }
     >
       <Heading>Invite code</Heading>
-      <Text style={[styles.code, { color: theme.text }]}>{code ?? " "}</Text>
+      <InviteCode code={code} />
       <Body muted>Anyone joining needs this code and {groupName ? `${groupName}'s` : "the"} phone number.</Body>
     </FormScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  code: {
-    fontSize: 56,
-    lineHeight: 64,
-    letterSpacing: 6,
-    fontVariant: ["tabular-nums"],
-    marginVertical: spacing.md,
-  },
-});

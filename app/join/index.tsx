@@ -35,7 +35,8 @@ export default function Join() {
       await refresh();
       router.replace({ pathname: "/onboarding/name", params: { group: group_id } });
     } catch (e) {
-      setError(errorStatus(e) >= 400 ? MISMATCH : errorMessage(e));
+      const status = errorStatus(e);
+      setError(status === 409 ? errorMessage(e) : status >= 400 ? MISMATCH : errorMessage(e));
     } finally {
       setBusy(false);
     }

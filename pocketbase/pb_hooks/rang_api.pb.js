@@ -94,12 +94,13 @@ routerAdd(
     if (s.countGroupFailures(group.id, 24 * 60 * 60 * 1000) >= 20) fail(group.id);
     if (s.hashPhone(phone) !== group.getString("phone_hash")) fail(group.id);
 
-    if (!s.findMembership(group.id, userId)) {
-      const m = new Record($app.findCollectionByNameOrId("memberships"));
-      m.set("group", group.id);
-      m.set("user", userId);
-      $app.save(m);
+    if (s.findMembership(group.id, userId)) {
+      throw new ApiError(409, "You're already in that group.", null);
     }
+    const m = new Record($app.findCollectionByNameOrId("memberships"));
+    m.set("group", group.id);
+    m.set("user", userId);
+    $app.save(m);
     s.recordJoinAttempt(userId, ip, group.id, true);
     return e.json(200, { group_id: group.id });
   },
