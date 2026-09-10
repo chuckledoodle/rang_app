@@ -102,10 +102,15 @@ footer a { color: var(--muted); margin-right: 1rem; }
 .copy {
   font: inherit;
   font-size: 0.95rem;
-  color: var(--text);
-  background: var(--surface);
+  color: var(--muted);
+  background: none;
   border: 0;
-  border-radius: 999px;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem;
+  min-width: 3.5rem;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+
+.copy svg { display: block; }

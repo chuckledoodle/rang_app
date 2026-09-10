@@ -14,7 +14,10 @@
     <p>Someone in your family wants to call a loved one more often, together. Here's your invite code.</p>
     <div class="code-row">
       <div class="code" id="code">······</div>
-      <button class="copy" id="copy" type="button" hidden>Copy code</button>
+      <button class="copy" id="copy" type="button" aria-label="Copy invite code" hidden>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        <span id="copied" hidden>Copied</span>
+      </button>
     </div>
     <p>Get Rang, tap <strong>Join a group</strong>, and enter this code along with their phone number.</p>
     <a class="button" href="https://apps.apple.com/app/idAPPSTOREID">Get it on the App Store</a>
@@ -33,10 +36,13 @@
       document.getElementById("code").textContent = match[1];
       if (navigator.clipboard) {
         copy.hidden = false;
+        var icon = copy.querySelector("svg");
+        var copied = document.getElementById("copied");
         copy.addEventListener("click", function () {
           navigator.clipboard.writeText(match[1]).then(function () {
-            copy.textContent = "Copied";
-            setTimeout(function () { copy.textContent = "Copy code"; }, 1500);
+            icon.hidden = true;
+            copied.hidden = false;
+            setTimeout(function () { icon.hidden = false; copied.hidden = true; }, 1500);
           });
         });
       }
