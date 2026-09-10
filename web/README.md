@@ -7,4 +7,4 @@ Static pages served by Cloudflare Pages from the `web/` directory at getrang.com
 - `/privacy`, `/support`
 - `/.well-known/apple-app-site-association` — universal links; `_headers` serves it as JSON
 
-Placeholders to replace before launch: `APPSTOREID` in the App Store links, `SUPPORT_EMAIL` in privacy and support.
+Placeholder to replace before launch: `APPSTOREID` in the App Store links. Contact is hello@getrang.com, forwarded by Cloudflare Email Routing.
