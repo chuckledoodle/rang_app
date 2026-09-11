@@ -48,9 +48,6 @@ export async function afterDial(groupId: string, groupName: string): Promise<boo
         categoryIdentifier: CALL_CHECK_CATEGORY,
         data: { groupId },
         sound: false,
-        // Quiet: no sound, no banner. It waits on the lock screen for the
-        // next glance, so arriving mid-call is harmless.
-        interruptionLevel: "passive",
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
