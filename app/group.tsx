@@ -175,7 +175,7 @@ export default function Group() {
       </View>
 
       <View style={styles.bottom}>
-        <Button title="I just called" kind="quiet" onPress={confirmCall} disabled={saving} style={pill} />
+        <Button title="We just talked" kind="quiet" onPress={confirmCall} disabled={saving} style={pill} />
       </View>
     </Screen>
   );

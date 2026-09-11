@@ -33,7 +33,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 - Switch between groups from settings, and (added 2026-09-11) from a small dropdown in the top-left of the main screen that appears only when the member is in more than one group.
 - Main screen: one large circle. Tapping it opens the iOS call prompt for the loved one's number (`tel:`).
 - Under the circle: "Last call: N days ago". Group-wide timestamp only. Never shows who called.
-- "I just called" button, for calls made outside the app or when detection missed.
+- "We just talked" button (renamed 2026-09-11 from "I just called"), for calls made outside the app, calls she made to you, or when detection missed.
 - Each member uploads one photo per group (replaceable). A slideshow of all members' photos plays as the main screen background. This is optional.
 - It should not be visible who the group creator is. Creator-only actions (naming, removing members) appear only in the creator's own settings and are never labeled to others.
 
