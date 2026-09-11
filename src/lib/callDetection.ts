@@ -6,7 +6,7 @@ import { api } from "./api";
 
 // Timing the "Did you get to talk to X?" question.
 //
-// On tap: schedule the local notification ~10 minutes out first, then watch
+// On tap: schedule the local notification ~30 minutes out first, then watch
 // for the call. If no outgoing call is seen, cancel the notification. If the
 // user comes back to the app, the inline prompt takes over and the
 // notification is cancelled. If they never come back, the notification asks
