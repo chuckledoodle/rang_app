@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { PhoneField } from "@/components/PhoneField";
 import { api } from "@/lib/api";
+import { clipboardHasText, readClipboardText } from "@/lib/clipboard";
 import { errorMessage, errorStatus } from "@/lib/pb";
 import { defaultCountry, toE164, type Country } from "@/lib/phone";
 import { useApp } from "@/lib/store";
@@ -31,8 +32,7 @@ export default function Join() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      import("expo-clipboard")
-        .then((c) => c.hasStringAsync())
+      clipboardHasText()
         .then((has) => !cancelled && setCanPaste(has))
         .catch(() => {});
       return () => {
@@ -43,8 +43,7 @@ export default function Join() {
 
   async function pasteCode() {
     try {
-      const Clipboard = await import("expo-clipboard");
-      const text = (await Clipboard.getStringAsync()).replace(/\D/g, "");
+      const text = (await readClipboardText()).replace(/\D/g, "");
       if (/^[0-9]{6}$/.test(text)) {
         setCode(text);
         setPasted(text);

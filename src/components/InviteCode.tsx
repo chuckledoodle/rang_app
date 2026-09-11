@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 
+import { copyText } from "@/lib/clipboard";
 import { spacing, useTheme } from "@/theme";
 
 // The six digits, large, with a small copy control beside them.
@@ -17,15 +18,11 @@ export function InviteCode({ code }: { code: string | null }) {
 
   async function copy() {
     if (!code) return;
-    try {
-      // Loaded on tap: a build without the native clipboard module falls
-      // back to the share sheet, which has its own Copy action.
-      const Clipboard = await import("expo-clipboard");
-      await Clipboard.setStringAsync(code);
-      setCopied(true);
-    } catch {
-      await Share.share({ message: code });
-    }
+    // A build without the clipboard module falls back to the share sheet,
+    // which has its own Copy action.
+    const done = await copyText(code).catch(() => false);
+    if (done) setCopied(true);
+    else await Share.share({ message: code });
   }
 
   return (
