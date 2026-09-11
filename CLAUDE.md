@@ -86,7 +86,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 ### Call detection
 
 - Native iOS module (Expo Modules API, Swift) wrapping CallKit `CXCallObserver`. It watches for an outgoing call being placed and connected after the user taps the circle. No permission prompt is needed for this.
-- When the circle is tapped: record `dialedAt` and immediately schedule the local notification ~10 minutes out, before the app is backgrounded. Then start a background task (`beginBackgroundTask`) and use whatever time iOS grants (check `backgroundTimeRemaining`; typically tens of seconds, not a fixed 30) to watch for the call.
+- When the circle is tapped: record `dialedAt` and immediately schedule the local notification ~30 minutes out (changed from 10 on 2026-09-11), before the app is backgrounded. Then start a background task (`beginBackgroundTask`) and use whatever time iOS grants (check `backgroundTimeRemaining`; typically tens of seconds, not a fixed 30) to watch for the call.
 - If the observer sees an outgoing call start, keep the notification. If the background window closes with no call observed (the user cancelled the iOS call sheet), cancel the notification. "Connected" is useful when it arrives but not required; the observer's only hard job is noticing that a call began.
 - On return to the app: inline prompt **"Did you get to talk to Grandma Jo?"** with buttons **Yes** / **No answer**. Answering cancels the pending notification.
 - If they don't return: the local notification asks the same question with the same two action buttons, answerable from the lock screen without opening the app.
