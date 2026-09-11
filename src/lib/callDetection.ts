@@ -18,7 +18,7 @@ export const ACTION_YES = "yes";
 export const ACTION_NO = "no-answer";
 
 const PENDING_KEY = "rang.pendingCall";
-const NOTIFY_AFTER_SECONDS = 10 * 60;
+const NOTIFY_AFTER_SECONDS = 2 * 60; // TEMPORARY for device testing; restore to 10 * 60 before TestFlight
 const WATCH_SECONDS = 45;
 
 type PendingCall = { groupId: string; notificationId: string; dialedAt: number };
