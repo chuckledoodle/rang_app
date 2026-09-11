@@ -1,37 +1,27 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { ActionSheetIOS, Alert, ScrollView, StyleSheet, Text } from "react-native";
+import { Alert, ScrollView, StyleSheet } from "react-native";
 
+import { GroupMenu } from "@/components/GroupMenu";
 import { Row, Section } from "@/components/Row";
 import { api } from "@/lib/api";
 import { forgetSession } from "@/lib/pb";
 import { groupPhotos } from "@/lib/photos";
 import { useApp } from "@/lib/store";
 import { formatTime } from "@/lib/time";
-import { spacing, useTheme } from "@/theme";
+import { spacing } from "@/theme";
 import { BackLink, Heading, Screen } from "@/ui";
 
 // Settings. The group dropdown at the top is the only way to switch groups.
 // Creator-only rows appear for the creator and are never labeled as such.
 export default function Settings() {
   const router = useRouter();
-  const theme = useTheme();
   const { userId, groups, currentGroup, profile, fileToken, selectGroup, refresh } = useApp();
   const appleLinked = profile?.apple_linked ?? false;
 
   const group = currentGroup;
   const me = group?.members.find((m) => m.id === userId);
   const myPhoto = me?.photo && fileToken ? groupPhotos([me], fileToken)[0] : null;
-
-  function chooseGroup() {
-    if (groups.length < 2) return;
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: [...groups.map((g) => g.name), "Cancel"], cancelButtonIndex: groups.length },
-      (i) => {
-        if (i < groups.length) selectGroup(groups[i].id);
-      },
-    );
-  }
 
   function leaveGroup() {
     if (!group) return;
@@ -87,14 +77,17 @@ export default function Settings() {
             <Section>
               <Row
                 label="Group"
-                value={group.name}
-                action
+                value={groups.length > 1 ? undefined : group.name}
                 trailing={
                   groups.length > 1 ? (
-                    <Text style={[styles.dropdown, { color: theme.muted }]}>⌄</Text>
+                    <GroupMenu
+                      groups={groups}
+                      current={group}
+                      align="right"
+                      onSelect={(id) => selectGroup(id).catch(() => {})}
+                    />
                   ) : null
                 }
-                onPress={groups.length > 1 ? chooseGroup : undefined}
               />
             </Section>
 
@@ -159,11 +152,6 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  dropdown: {
-    fontSize: 20,
-    lineHeight: 22,
-    marginTop: -6,
-  },
   thumb: {
     width: 32,
     height: 32,

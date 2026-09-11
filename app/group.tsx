@@ -1,10 +1,11 @@
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActionSheetIOS, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Image } from "expo-image";
 
 import { Backdrop } from "@/components/Backdrop";
+import { GroupMenu } from "@/components/GroupMenu";
 import { api } from "@/lib/api";
 import { useCallPrompt } from "@/lib/callPrompt";
 import { lastCallLine } from "@/lib/lastCall";
@@ -25,15 +26,6 @@ export default function Group() {
 
   const groupId = currentGroup?.id;
   const groupName = currentGroup?.name;
-
-  function chooseGroup() {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: [...groups.map((g) => g.name), "Cancel"], cancelButtonIndex: groups.length },
-      (i) => {
-        if (i < groups.length) selectGroup(groups[i].id).catch(() => {});
-      },
-    );
-  }
   const isCreator = currentGroup?.is_creator ?? false;
   const creatorNoticePending = currentGroup?.creator_notice_pending ?? false;
 
@@ -106,15 +98,12 @@ export default function Group() {
 
       <View style={styles.topBar}>
         {groups.length > 1 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Switch group"
-            onPress={chooseGroup}
-            hitSlop={12}
+          <GroupMenu
+            groups={groups}
+            current={group}
+            onSelect={(id) => selectGroup(id).catch(() => {})}
             style={[styles.settings, pill]}
-          >
-            <Text style={[styles.settingsText, { color: theme.muted }]}>{group.name} ⌄</Text>
-          </Pressable>
+          />
         ) : (
           <View />
         )}
