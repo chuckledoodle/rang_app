@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Image } from "expo-image";
 
@@ -18,13 +18,22 @@ import { Body, Button, Screen, Serif } from "@/ui";
 export default function Group() {
   const router = useRouter();
   const theme = useTheme();
-  const { ready, currentGroup, fileToken, refresh } = useApp();
+  const { ready, groups, currentGroup, fileToken, refresh, selectGroup } = useApp();
   const { dial, showPrompt, dismissPrompt } = useCallPrompt(currentGroup);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ text: string; ack: () => Promise<void> } | null>(null);
 
   const groupId = currentGroup?.id;
   const groupName = currentGroup?.name;
+
+  function chooseGroup() {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: [...groups.map((g) => g.name), "Cancel"], cancelButtonIndex: groups.length },
+      (i) => {
+        if (i < groups.length) selectGroup(groups[i].id).catch(() => {});
+      },
+    );
+  }
   const isCreator = currentGroup?.is_creator ?? false;
   const creatorNoticePending = currentGroup?.creator_notice_pending ?? false;
 
@@ -96,6 +105,19 @@ export default function Group() {
       <Backdrop photos={photos} />
 
       <View style={styles.topBar}>
+        {groups.length > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Switch group"
+            onPress={chooseGroup}
+            hitSlop={12}
+            style={[styles.settings, pill]}
+          >
+            <Text style={[styles.settingsText, { color: theme.muted }]}>{group.name} ⌄</Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/settings")}
@@ -175,7 +197,8 @@ const CIRCLE = 176;
 const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: spacing.sm,
   },
   settings: {

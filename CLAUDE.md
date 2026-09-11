@@ -30,7 +30,7 @@ iOS only for v1. Android is a later phase; keep the backend and JS platform-neut
 - Join a group by entering the loved one's phone number plus an invite code (or via invite link).
 - Members see each other's names only. Nothing else about each other.
 - Group name is set by the group creator. The field placeholder reads *Who is this for?*, so the group name is the person's name and is used as such throughout the app (prompts, notifications).
-- Switch between groups from settings only. No group switcher on the main screen.
+- Switch between groups from settings, and (added 2026-09-11) from a small dropdown in the top-left of the main screen that appears only when the member is in more than one group.
 - Main screen: one large circle. Tapping it opens the iOS call prompt for the loved one's number (`tel:`).
 - Under the circle: "Last call: N days ago". Group-wide timestamp only. Never shows who called.
 - "I just called" button, for calls made outside the app or when detection missed.
