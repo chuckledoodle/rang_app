@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking } from "react-native";
 
 import { CallObserver } from "../../modules/call-observer";
-import { afterDial, clearPending, getPending } from "./callDetection";
+import { afterDial, clearPending, getPending, takeAskInApp } from "./callDetection";
 
 // Tapping the circle opens the iOS call sheet. We ask "Did you get to talk
 // to X?" only once a call was actually placed (the native observer saw it),
@@ -47,15 +47,27 @@ export function useCallPrompt(group: { id: string; name: string; phone_e164: str
     setShowPrompt(true);
   }, [group?.id]);
 
+  // Opened by tapping the question notification itself: ask here.
+  const checkAskInApp = useCallback(() => {
+    const g = takeAskInApp();
+    if (g && g === group?.id) setShowPrompt(true);
+  }, [group?.id]);
+
   useEffect(() => {
+    checkAskInApp();
+    const timer = setInterval(checkAskInApp, 500);
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") considerPrompt().catch(() => {});
+      if (state === "active") {
+        checkAskInApp();
+        considerPrompt().catch(() => {});
+      }
     });
     return () => {
       sub.remove();
+      clearInterval(timer);
       stopPolling();
     };
-  }, [considerPrompt]);
+  }, [considerPrompt, checkAskInApp]);
 
   const dial = useCallback(async () => {
     if (!group) return;

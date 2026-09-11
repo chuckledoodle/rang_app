@@ -142,6 +142,8 @@ check("invite code is 6 digits", /^[0-9]{6}$/.test(code ?? ""), String(code));
 {
   const r = await call(bob, "POST", "/api/rang/calls", { group_id: groupId });
   check("bob records a call", r.status === 200 && typeof r.body.called_at === "string", JSON.stringify(r.body));
+  const again = await call(bob, "POST", "/api/rang/calls", { group_id: groupId });
+  check("a second tap right after counts as the same call", again.status === 200 && again.body.duplicate === true && again.body.called_at === r.body.called_at, JSON.stringify(again.body));
   const me = await call(alice, "GET", "/api/rang/me");
   check("alice sees last_call_at move", typeof me.body?.groups?.[0]?.last_call_at === "string", JSON.stringify(me.body?.groups?.[0]));
   const asCarol = await call(carol, "POST", "/api/rang/calls", { group_id: groupId });

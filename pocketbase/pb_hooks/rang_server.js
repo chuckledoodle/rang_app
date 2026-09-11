@@ -265,6 +265,7 @@ module.exports = {
   membershipsOf,
   membersOf,
   isCreator,
+  lastCallOf,
   recordJoinAttempt,
   countJoinAttempts,
   countGroupFailures,

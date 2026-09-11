@@ -181,6 +181,11 @@ routerAdd(
     const body = e.requestInfo().body;
     const groupId = s.requireId(body.group_id, "group");
     if (!s.findMembership(groupId, e.auth.id)) throw new ForbiddenError("Not a member");
+    // Tapping twice, or answering both the app and the notification, is one call.
+    const recent = s.lastCallOf(groupId, e.auth.id);
+    if (recent && Date.now() - recent < 5 * 60 * 1000) {
+      return e.json(200, { called_at: lib.pbDate(recent), duplicate: true });
+    }
     const now = lib.pbDate(Date.now());
     $app.runInTransaction((tx) => {
       const call = new Record(tx.findCollectionByNameOrId("calls"));

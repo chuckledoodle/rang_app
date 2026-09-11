@@ -91,6 +91,14 @@ export async function clearPending(): Promise<void> {
 
 const handled = new Set<string>();
 
+// A notification tapped on its body (not a button) means "ask me in the app".
+let askInApp: string | null = null;
+export function takeAskInApp(): string | null {
+  const g = askInApp;
+  askInApp = null;
+  return g;
+}
+
 /** Handles a tap on one of the notification's buttons. Safe to call twice. */
 export async function handleResponse(response: Notifications.NotificationResponse): Promise<void> {
   const { categoryIdentifier, data } = response.notification.request.content;
@@ -102,6 +110,8 @@ export async function handleResponse(response: Notifications.NotificationRespons
   await clearPending();
   if (response.actionIdentifier === ACTION_YES && groupId) {
     await api.recordCall(groupId).catch(() => {});
+  } else if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER && groupId) {
+    askInApp = groupId; // the app is opening; the main screen will ask
   }
-  // No answer, or the notification itself tapped: nothing is stored.
+  // No answer: nothing is stored.
 }
