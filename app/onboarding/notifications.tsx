@@ -32,10 +32,12 @@ export default function NotificationsStep() {
     setBusy(true);
     try {
       if (ask) await Notifications.requestPermissionsAsync();
-      if (userId) await registerPushToken(userId);
     } catch {
       // Denied or unavailable. Nothing to do; reminders just won't arrive.
     }
+    // Never wait on this: minting a push token needs Apple's servers and can
+    // take a while or fail. It retries on every launch anyway.
+    if (userId) registerPushToken(userId).catch(() => {});
     if (created) {
       router.replace({ pathname: "/onboarding/invite", params: { group } });
     } else {
